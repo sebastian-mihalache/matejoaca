@@ -1,6 +1,6 @@
 # 🦊 MateJoacă — Tutor Matematică Clasele 0–IV (România)
 
-> **Versiune:** `v1.1.0`  
+> **Versiune:** `v1.2.0`  
 > **Creat de:** Sebastian M  
 > **Programă școlară:** Oficială România — OMEN 3418/2013 (CP–II) & OMEN 5003/2014 (III–IV)
 
@@ -79,14 +79,17 @@ node server/reset-password.mjs <username> <parola_noua>
 ---
 
 ## 📖 Documentație suplimentară
+- [GHID_PARINTI.md](GHID_PARINTI.md) — **Tutorial simplu pentru părinți și copii** (fără termeni tehnici)
+- [PROJECT_SUMMARY.md](PROJECT_SUMMARY.md) — **Rezumat scurt & Cheat Sheet Ops** (comenzi zilnice Mac / Ubuntu)
+- [ARCHITECTURE_DEEP_DIVE.md](ARCHITECTURE_DEEP_DIVE.md) — **Ghid extins de arhitectură & învățare** (cum și de ce funcționează fiecare componentă: Auth `scrypt`/HMAC, AI failover, cache TTS SHA-256, Docker, Cloudflare, AWS)
 - [START.md](START.md) — Ghid rapid de pornire pe Mac
 - [DEPLOY.md](DEPLOY.md) — Ghid server propriu, HTTPS (Caddy / Cloudflare Tunnel) și **AWS Free Tier**
-- [PROJECT_SUMMARY.md](PROJECT_SUMMARY.md) — Rezumat complet arhitectură, setup server & roadmap
 
 ---
 
 ## 🧾 Istoric versiuni (Changelog)
 
+- **`v1.2.0`** — 🏆 **Mod Concurs** (GMJ / LuminaMath / Cangurul / Comper) cu **scanare din poză → bază de date** (Privat exact + Variantă 100% originală partajată pentru toți + buton „🎲 Variantă similară”), 🔒 **PIN Părinte (4 cifre)**, 🎉 **Confetti & Trofee/Insigne**, 📊 **Raport Părinte + 🖨️ Generator Fișe Printabile (PDF/Hârtie cu barem separat)**, 🌐 config **Cloudflare Tunnel HTTPS** în `docker-compose.yml`.
 - **`v1.1.0`** — Autentificare părinte (`scrypt` + cookie 30 zile), ecran de onboarding cu alegere clasă (0–IV), ștergere profiluri, export/import backup JSON, voce naturală **Google Gemini TTS** cu cache WAV local, failover automat între modelele Gemini, `Dockerfile` + `docker-compose.yml`, CLI resetare parolă.
 - **`v1.0.0`** — Versiunea inițială: programa oficială România (0–IV), 25 de lecții interactive cu vizualizări, caiet cu pătrățele, Tutor AI Socratic, Mod Părinte „Cum să-i explic?” și suport poze teme.
 
