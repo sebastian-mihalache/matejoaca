@@ -1,125 +1,169 @@
-# 🦊 MateJoacă — Rezumat Proiect & Ghid Operațional
+# 🦊 MateJoacă — Documentație Completă (Aplicație, Useri, Git, Server Ubuntu & AWS)
 
-**MateJoacă** este o aplicație web ușoară (**PWA**) + **Tutor AI** de matematică pentru învățământul primar din România (**Clasa Pregătitoare – Clasa a IV-a**), gândită inițial pentru uzul familiei (**Clasa I** și **Clasa a III-a**) și pregătită să ruleze pe orice dispozitiv (Surface Pro 7 cu 4 GB RAM, iPad vechi, tabletă Android, telefoane, Mac) și să poată evolua spre **AWS / produs public**.
+**MateJoacă** este o aplicație web ușoară (**PWA**) + **Tutor AI** de matematică pentru învățământul primar din România (**Clasa Pregătitoare – Clasa a IV-a**), gândită inițial pentru familie (**Clasa I** și **Clasa a III-a**) și construită modular ca să ruleze pe **Mac M1**, **Ubuntu Server acasă**, **Surface Pro 7 (4 GB RAM)**, **iPad vechi**, **Android**, **telefoane** și ulterior în **AWS Free Tier**.
 
 ---
 
-## 1. Ce am construit și funcționează deja
+## 1. Aplicația — Ce include și cum funcționează
 
-### 📚 Curriculum Oficial România (0–IV)
-- Aliniat la programele oficiale **OMEN 3418/2013** (CP – Clasa a II-a) și **OMEN 5003/2014** (Clasele a III-a și a IV-a), stocat structurat în `curriculum/ro-math-0-4.json`.
-- Respectă convențiile și terminologia românească (`:`, `×`, `,`, `.`, *termeni, descăzut, cât/rest, trecere peste ordin, metoda figurativă, metoda mersului invers*).
-- Impune reguli stricte **Ce DA / Ce NU încă** per clasă (de exemplu: **fără ecuații cu `x`** în clasele I–IV).
+### 📚 Programa Oficială România (`curriculum/ro-math-0-4.json`)
+- Aliniată la **OMEN 3418/2013** (CP – Clasa a II-a) și **OMEN 5003/2014** (Clasele a III-a și a IV-a).
+- Convenții românești (`:`, `×`, `,`, `.`) și terminologie de la școală (*termeni, descăzut, cât/rest, trecere peste ordin, metoda figurativă, metoda mersului invers*).
+- Guardrails **Ce DA / Ce NU încă** per clasă (fără ecuații cu `x` în clasele 0–IV).
 
 ### 🎯 Mod Copil (`Exersează` & `Recapitulare`)
-- **Motor determinist de exerciții** (`server/exercise-engine.mjs`) acoperind **5 clase / 25 lecții** (funcționează 100% și fără internet/AI).
-- **Vizualizări interactive:** *zeci și unități*, cutia lui 10 (*trecere peste ordin*), balanță (`☐`), tabla înmulțirii vizuală, **Metoda figurativă (segmente egale)**, fracții vizuale, perimetru/arie.
-- **✏️ Caiet cu pătrățele (HTML5 Canvas):** suport deget, stylus, Surface Pen, Apple Pencil, cu buton direct **„Verifică ciorna cu AI”**.
-- **💡 Scară de indicii** (Indiciu 1 → Indiciu 2 → Rezolvare pas cu pas) + **Sfat pentru părinte** + **Recapitulare greșeli** automată.
-- Teme personalizabile pe interesele copilului (*LEGO, Minecraft, Fotbal, Animale, Spațiu*).
+- **Motor determinist** (`server/exercise-engine.mjs`): 5 clase, 25 de lecții, funcționează 100% și offline.
+- **Vizualizări interactive:** *zeci și unități*, cutia lui 10 (*trecere peste ordin*), balanță (`☐`), tabla înmulțirii vizuală, **Metoda figurativă (segmente)**, fracții, perimetru/arie.
+- **✏️ Caiet cu pătrățele (HTML5 Canvas):** desen cu deget / Surface Pen / Apple Pencil + buton **„Verifică ciorna cu AI”**.
+- **💡 Indicii progresive** (Pas 1 → Pas 2 → Rezolvare) + **Sfat pentru părinte** + **Recapitulare greșeli** + teme favorite (*LEGO, Minecraft, Fotbal, Animale, Spațiu*).
 
-### 🤖 Tutor AI Socratic, Mod Părinte & Voce Naturală (Google Gemini)
-- **Tutor AI Copil** (`server/ai-tutor.mjs`): răspunsuri scurte, prietenoase, metodă socratică (nu dă răspunsul final din prima), suport pentru **poze la teme/caiet** (comprimate automat pentru tablete vechi).
-- **👨‍👩‍👧‍👦 Mod Părinte („Cum să-i explic?”):** introduci un exercițiu sau faci poză la manual/culegere și primești în 30 secunde: metoda oficială de la școală, ce să NU predai încă, analogie pe vârsta copilului, 2–3 întrebări ghidate și model de caiet.
+### 🤖 Tutor AI, Mod Părinte & Voce Google Gemini (`server/ai-tutor.mjs`)
+- **Tutor AI Copil (Socratic):** răspunsuri scurte, nu dă direct răspunsul final, citește poze cu teme/ciorne (comprimate automat pentru tablete vechi).
+- **👨‍👩‍👧‍👦 Mod Părinte („Cum să-i explic?”):** din text sau poză la culegere primești în 30s metoda oficială, ce să NU predai încă, analogie pe vârsta copilului, 2–3 întrebări ghidate și model de caiet.
 - **🔊 Voce Naturală Google Gemini TTS (`POST /api/tts`):**
-  - Model `gemini-3.8-flash-lite-tts` cu stil cald de învățătoare în română + selector de voce (*Kore, Aoede, Leda, Sulafat, Puck, Zephyr*) în Mod Părinte.
-  - **Cache WAV local** (`data/tts-cache/`) + cache în browser pentru redare instant fără consum repetat de API.
-  - Fallback automat pe vocea locală a browserului (cu fix pentru `voiceschanged` și preferință pentru voci *Natural/Enhanced*).
-- **Reziliență / Failover automat:**
-  - Tutor AI: `gemini-helium` → `gemini-4-hydrogen` → `gemini-3.5-flash-lite` → `gemini-3.1-flash-lite` (la `503`/`429`/`404`).
-  - TTS: `gemini-3.8-flash-lite-tts` → `gemini-3.8-flash-tts` → voce locală.
+  - Model `gemini-3.8-flash-lite-tts` cu stil de învățătoare caldă în română, selector de voce (*Kore, Aoede, Leda, Sulafat, Puck, Zephyr*) în Mod Părinte.
+  - **Cache WAV pe disk (`data/tts-cache/`)** + cache în browser (frazele repetate se redau instant, fără apel API).
+  - Fallback automat pe vocea locală a dispozitivului.
+- **Failover automat la vârfuri de trafic (`503` / `429` / `404`):**
+  - Tutor AI: `gemini-helium` → `gemini-4-hydrogen` → `gemini-3.5-flash-lite` → `gemini-3.1-flash-lite`
+  - Voce TTS: `gemini-3.8-flash-lite-tts` → `gemini-3.8-flash-tts` → voce locală
 
-### 🔐 Autentificare Părinte, Izolare Date & Backup
-- **Autentificare zero-dependențe** (`server/auth.mjs`): parole hash-uite cu `scrypt` + salt aleator, cookie `HttpOnly` semnat HMAC-SHA256 (sesiune 30 de zile, upgrade automat la `Secure` pe HTTPS).
-- **Izolare per cont de părinte:** fiecare părinte vede doar profilurile propriilor copii; flag `ALLOW_REGISTRATION=false` pentru server strict privat.
-- **Backup & Migrare în 1 click:** `GET /api/export` și `POST /api/import` (JSON) direct din **Mod Părinte**.
+### 🔐 Autentificare Părinte, Useri & Backup (`server/auth.mjs`, `server/reset-password.mjs`)
+- **Parole hash-uite cu `scrypt` + salt aleator** în `data/users.json` (nu se salvează niciodată în clar).
+- **Sesiune 30 de zile** în cookie `HttpOnly` semnat HMAC-SHA256 (te loghezi o dată pe tabletele copiilor; upgrade automat la `Secure` pe HTTPS).
+- **Izolare date per părinte:** fiecare cont vede doar propriii copii (`data/profiles.json`).
+- **Backup / Migrare 1-click:** `GET /api/export` și `POST /api/import` (JSON) în **Mod Părinte**.
+- **Server privat:** după ce ți-ai creat contul, poți pune `ALLOW_REGISTRATION=false` în `.env`.
 
 ---
 
-## 2. Arhitectura & Structura Fișierelor
-
-Backend Node.js cu **0 dependențe externe npm** (~50 MB RAM în producție) + Frontend static PWA.
+## 2. Structura Proiectului (`~/Documents/AI-Joaca`)
 
 ```text
 ~/Documents/AI-Joaca/
-├── curriculum/
-│   └── ro-math-0-4.json          # Programa oficială RO (CP–IV) + guardrails
+├── curriculum/ro-math-0-4.json   # Programa oficială RO (0–IV) + guardrails
 ├── server/
-│   ├── server.mjs                # Server HTTP, rute API, /api/health, export/import
-│   ├── auth.mjs                  # Login părinte (scrypt + HMAC HttpOnly cookie)
-│   ├── exercise-engine.mjs       # Generator determinist de exerciții + vizualizări
-│   └── ai-tutor.mjs              # Gemini Interactions API + TTS + failover + cache
-├── public/
-│   ├── index.html                # Interfață PWA (Copil, Tutor, Recap, Părinte, Login)
-│   ├── app.js                    # Logică UI, Canvas caiet, Gemini TTS, compresie poze
-│   ├── styles.css                # Design responsive touch/stylus
-│   └── manifest.json             # PWA Add to Home Screen
-├── Dockerfile                    # Imagine node:22-alpine multi-arch (ARM64 + x86_64)
+│   ├── server.mjs                # Server HTTP Node.js (0 dependențe npm), /api/health
+│   ├── auth.mjs                  # Auth părinte (scrypt + HMAC HttpOnly cookie)
+│   ├── exercise-engine.mjs       # Generator exerciții + vizualizări
+│   ├── ai-tutor.mjs              # Gemini Interactions API + TTS + failover + cache
+│   └── reset-password.mjs        # Utilitar CLI listare useri & resetare parolă
+├── public/                       # Frontend PWA (index.html, app.js, styles.css, manifest.json)
+├── Dockerfile                    # node:22-alpine multi-arch (ARM64 + x86_64), user node (1000)
 ├── docker-compose.yml            # Container + volum ./data + Caddy HTTPS opțional
-├── .dockerignore
-├── .env.example                  # Template variabile de mediu
-├── .gitignore                    # Protejează .env și data/
+├── .dockerignore / .gitignore    # Exclude .env și data/
+├── .env.example                  # Template configurare
 ├── start.sh                      # Pornire rapidă pe Mac M1
 ├── START.md                      # Ghid rapid Mac
-├── DEPLOY.md                     # Ghid server propriu & AWS Free Tier
+├── DEPLOY.md                     # Ghid complet server propriu & AWS Free Tier
 └── PROJECT_SUMMARY.md            # Acest document
 ```
 
 ---
 
-## 3. Infrastructura Actuală (Live acasă)
+## 3. Setup Git & Stație Dev (Mac M1)
 
-| Componentă | Locație / Detalii |
-| :--- | :--- |
-| **Stație Dev (Mac M1)** | `~/Documents/AI-Joaca` (mutat din iCloud pentru viteză și Git) |
-| **Git Repository (Private)** | `git@github.com:sebastian-mihalache/matejoaca.git` (branch `main`, SSH `~/.ssh/cheiegit`) |
-| **Server Producție Acasă** | Ubuntu Server **`sbt-home`** (Wi-Fi IP fix, Docker + Docker Compose, UFW porturi `22` & `3000`, `avahi-daemon`) |
-| **Acces Git de pe Ubuntu** | Deploy Key SSH read-only (`~/.ssh/matejoaca_deploy`) |
-| **URL Acces pe Wi-Fi** | `http://sbt-home.local:3000` sau `http://<IP-UBUNTU>:3000` |
-| **Date Persistente** | `~/matejoaca/data` montat în `/app/data` (UID `1000:1000`) |
+- **Folder local:** `~/Documents/AI-Joaca` *(mutat din iCloud Drive)*
+- **GitHub Private Repo:** `git@github.com:sebastian-mihalache/matejoaca.git` (branch `main`)
+- **Cheie SSH pe Mac:** `~/.ssh/cheiegit` (și `~/.ssh/cheiegit.pub` adăugată în GitHub → Settings → SSH keys)
+- **Config SSH pe Mac (`~/.ssh/config`):**
+  ```sshconfig
+  Host github.com
+    HostName github.com
+    User git
+    IdentityFile ~/.ssh/cheiegit
+    UseKeychain yes
+    AddKeysToAgent yes
+  ```
+- **Push modificări de pe Mac (sau alt PC):**
+  ```bash
+  cd ~/Documents/AI-Joaca
+  git add .
+  git commit -m "Descriere modificare"
+  git push
+  ```
 
 ---
 
-## 4. Cheat Sheet Operațional (Comenzi de zi cu zi)
+## 4. Setup Server Dedicat Ubuntu (`sbt-home`)
 
-### După modificări pe Mac (sau alt PC)
+### Ce este instalat și configurat pe Ubuntu
+1. **Rețea Wi-Fi cu IP fix:** rezervat din router (DHCP Reservation pe MAC) sau Netplan static.
+2. **Pachete de bază:** `git`, `curl`, `ca-certificates`, `avahi-daemon` (pentru `http://sbt-home.local:3000`), `ufw`.
+3. **Firewall (`ufw`):** porturi deschise `OpenSSH (22)` și `3000/tcp`.
+4. **Docker + Docker Compose:** instalat din scriptul oficial Docker, userul `sebastian` în grupul `docker`.
+5. **Acces GitHub read-only (Deploy Key):**
+   - Cheie generată pe Ubuntu: `~/.ssh/matejoaca_deploy` (`.pub` adăugată în GitHub → `matejoaca` → Settings → Deploy keys, read-only).
+   - Configurată în `~/.ssh/config` pentru `github.com`.
+6. **Aplicația clonată în:** `~/matejoaca`
+7. **Configurare `.env` (NU este pe Git):**
+   ```env
+   GEMINI_API_KEY=AIza...
+   GEMINI_MODEL=gemini-helium
+   GEMINI_TTS_MODEL=gemini-3.8-flash-lite-tts
+   PORT=3000
+   SESSION_SECRET=<generat cu openssl rand -hex 32>
+   ALLOW_REGISTRATION=true   # pune false când vrei serverul strict privat
+   COOKIE_SECURE=            # pune true când adaugi HTTPS (Cloudflare Tunnel / Caddy)
+   ```
+8. **Permisiuni volum persistent `./data`:**
+   ```bash
+   sudo chown -R 1000:1000 ~/matejoaca/data
+   ```
+9. **Acces de pe tablete & telefoane (Surface Pro 7, iPad, Android, Mac):**
+   - `http://sbt-home.local:3000`
+   - sau `http://<IP-WiFi-Ubuntu>:3000` *(vezi IP-ul cu `hostname -I` pe Ubuntu)*
+
+---
+
+## 5. Administrare Useri & Resetare Parolă
+
+> **Important:** Parolele sunt stocate **hash-uite (`scrypt`)**, deci **nu** pot fi citite în clar din `data/users.json` (așa e sigur). Poți însă vedea lista de useri și **reseta parola în 5 secunde**, fără să pierzi profilurile sau steluțele copiilor.
+
+### Pe serverul Ubuntu (`sbt-home`, în Docker)
+```bash
+# Vezi ce useri există:
+cd ~/matejoaca
+docker compose exec matejoaca node server/reset-password.mjs list
+
+# Resetează parola unui user (ex: sebastian):
+docker compose exec matejoaca node server/reset-password.mjs sebastian ParolaNoua123
+```
+
+### Pe Mac (dacă rulezi local fără Docker)
 ```bash
 cd ~/Documents/AI-Joaca
-git add .
-git commit -m "Descriere modificare"
-git push
+node server/reset-password.mjs list
+node server/reset-password.mjs sebastian ParolaNoua123
 ```
 
-### Actualizare pe Serverul Ubuntu (`sbt-home`) — 5 secunde, fără pierdere de date
-```bash
-cd ~/matejoaca
-git pull
-docker compose up -d --build
-curl http://localhost:3000/api/health
-```
+---
 
-### Verificare loguri & status pe Ubuntu
+## 6. Comenzi Zilnice (Ops Cheat Sheet pe Ubuntu)
+
 ```bash
+# Update la ultima versiune de pe GitHub (păstrează toate datele din ./data):
+cd ~/matejoaca && git pull && docker compose up -d --build
+
+# Status & Healthcheck:
 docker compose ps
-docker compose logs --tail=50
-```
+curl http://localhost:3000/api/health
 
-### Blocare înregistrări noi (după crearea contului de părinte)
-În `~/matejoaca/.env`, schimbă `ALLOW_REGISTRATION=false`, apoi:
-```bash
+# Loguri live / ultimele 50 linii:
+docker compose logs --tail=50
+docker compose logs -f
+
+# Restart simplu (ex. după ce modifici .env):
 docker compose up -d
 ```
 
 ---
 
-## 5. Roadmap (Ce urmează pe parcurs)
+## 7. Pași Următori (Roadmap)
 
-1. **Testare reală cu cei doi copii (Clasa I & Clasa a III-a):** ajustare exerciții după culegerile/manualele lor și unde au nevoie de extra practică.
-2. **🏆 Mod Concurs (GMJ / LuminaMath / Cangurul / Comper):**
-   - Import din poză → bancă personală de probleme salvată local (`data/concursuri.json`).
-   - Antrenor anti-capcane (subliniere cuvinte-cheie, testare variante grilă, desene/tabele — fără algebră).
-3. **HTTPS gratuit pe serverul de acasă:** adăugare **Cloudflare Tunnel (`cloudflared`)** în `docker-compose.yml` + `COOKIE_SECURE=true` în `.env` (pentru cameră/microfon direct în Safari pe iPad și acces din afara casei, fără port forwarding).
-4. **Migrare Cloud / AWS Free Tier & eventual produs cu abonament:**
+1. **Testare reală cu cei doi copii (Clasa I & Clasa a III-a)** și ajustarea exercițiilor pe culegerile lor.
+2. **🏆 Mod Concurs (GMJ / LuminaMath / Cangurul):** import din poză în bancă personală locală + antrenor anti-capcane.
+3. **HTTPS gratuit acasă (fără port forwarding):** adăugare **Cloudflare Tunnel (`cloudflared`)** în `docker-compose.yml` + `COOKIE_SECURE=true` în `.env` (pentru cameră/microfon pe iPad/Android și acces de oriunde).
+4. **Migrare AWS Free Tier** *(detalii complete în `DEPLOY.md`)*:
    - **Faza Beta (12 luni Free Tier):** EC2 `t4g.micro` / `t3.micro` (`eu-central-1`) + Docker + Caddy HTTPS + AWS Budgets alertă \$1 + backup zilnic `data/` în S3.
-   - **Faza Public / SaaS Always Free:** `public/` pe S3 + CloudFront, API pe AWS Lambda, DB pe DynamoDB (25 GB Always Free), secrete în SSM Parameter Store, Gemini API Paid Tier (fără training pe date + rate limits mari), plăți recurente cu **Stripe**.
-   - *(Legal public: doar probleme originale „Stil Concurs” în banca publică; pozele din culegeri rămân strict analiză privată pe contul fiecărui părinte.)*
+   - **Faza Public / Abonament (Always Free):** S3 + CloudFront + AWS Lambda + DynamoDB + SSM Parameter Store + Gemini Paid Tier + Stripe.
