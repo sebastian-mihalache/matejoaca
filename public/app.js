@@ -843,6 +843,10 @@
         div.innerHTML =
           "<div><strong>" + prof.avatar + " " + escapeHtml(prof.name) + '</strong> <span class="small muted">• ' +
           (g ? g.name : "Clasa " + prof.grade) + " • ⭐ " + (prof.stars || 0) + "</span></div>";
+        var actions = document.createElement("div");
+        actions.style.display = "flex";
+        actions.style.gap = "6px";
+
         var editBtn = document.createElement("button");
         editBtn.type = "button";
         editBtn.className = "btn btn-soft btn-sm";
@@ -854,7 +858,37 @@
           $("newKidTheme").value = prof.theme || "general";
           $("newKidAvatar").value = prof.avatar || "🦊";
         };
-        div.appendChild(editBtn);
+        actions.appendChild(editBtn);
+
+        var delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "btn btn-ghost btn-sm";
+        delBtn.title = "Șterge profil";
+        delBtn.textContent = "🗑️";
+        delBtn.onclick = function () {
+          if (!confirm("Sigur vrei să ștergi profilul «" + prof.name + "»?")) return;
+          fetch("/api/profiles/" + encodeURIComponent(prof.id), { method: "DELETE" })
+            .then(function (r) { return r.json(); })
+            .then(function (res) {
+              if (!res.profiles) return;
+              state.profiles = res.profiles;
+              if (state.profiles.length === 0) {
+                state.activeProfileId = null;
+                showOnboardingScreen();
+                return;
+              }
+              if (state.activeProfileId === prof.id) {
+                state.activeProfileId = state.profiles[0].id;
+              }
+              renderProfileSelect();
+              renderTopics();
+              renderProfilesEditor();
+              loadNextExercise();
+            });
+        };
+        actions.appendChild(delBtn);
+
+        div.appendChild(actions);
         box.appendChild(div);
       })(state.profiles[i]);
     }
@@ -905,13 +939,48 @@
     $("showRegisterTabBtn").onclick = function () { setAuthMode("register"); };
     $("authForm").onsubmit = handleAuthSubmit;
 
-    $("logoutBtn").onclick = function () {
-      fetch("/api/auth/logout", { method: "POST" }).then(function () {
-        state.user = null;
-        state.profiles = [];
-        state.tutorInteractionId = null;
-        showAuthScreen("login");
-      });
+    $("logoutBtn").onclick = doLogout;
+    $("onboardLogoutBtn").onclick = doLogout;
+
+    // Onboarding grade picker buttons
+    var gradeBtns = document.querySelectorAll(".grade-pick-btn");
+    for (var gb = 0; gb < gradeBtns.length; gb++) {
+      gradeBtns[gb].onclick = function () {
+        for (var k = 0; k < gradeBtns.length; k++) gradeBtns[k].classList.remove("active");
+        this.classList.add("active");
+        $("onboardKidGrade").value = this.getAttribute("data-grade");
+      };
+    }
+
+    $("onboardingForm").onsubmit = function (e) {
+      e.preventDefault();
+      var name = $("onboardKidName").value.trim();
+      if (!name) return;
+      var payload = {
+        name: name,
+        grade: Number($("onboardKidGrade").value),
+        theme: $("onboardKidTheme").value,
+        avatar: $("onboardKidAvatar").value,
+      };
+      fetch("/api/profiles", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      })
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+          if (res.profiles && res.profiles.length > 0) {
+            state.profiles = res.profiles;
+            state.activeProfileId = res.profile ? res.profile.id : res.profiles[0].id;
+            $("onboardKidName").value = "";
+            enterMainApp();
+          }
+        });
+    };
+
+    $("onboardImportInput").onchange = function () {
+      importBackupFile(this.files && this.files[0], $("onboardStatusText"), true);
+      this.value = "";
     };
 
     $("exportDataBtn").onclick = function () {
@@ -920,35 +989,7 @@
     };
 
     $("importDataInput").onchange = function () {
-      if (!this.files || !this.files[0]) return;
-      var reader = new FileReader();
-      reader.onload = function (ev) {
-        try {
-          var parsed = JSON.parse(ev.target.result);
-          fetch("/api/import", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(parsed),
-          })
-            .then(function (r) { return r.json(); })
-            .then(function (res) {
-              if (res.error) {
-                $("exportStatusText").textContent = "⚠️ " + res.error;
-                return;
-              }
-              state.profiles = res.profiles || [];
-              if (state.profiles.length > 0) state.activeProfileId = state.profiles[0].id;
-              renderProfileSelect();
-              renderTopics();
-              renderProfilesEditor();
-              loadNextExercise();
-              $("exportStatusText").textContent = "✅ Backup importat cu succes! Profilurile și progresul au fost restaurate.";
-            });
-        } catch (err) {
-          $("exportStatusText").textContent = "⚠️ Fișier JSON invalid.";
-        }
-      };
-      reader.readAsText(this.files[0]);
+      importBackupFile(this.files && this.files[0], $("exportStatusText"), false);
       this.value = "";
     };
 
@@ -1143,11 +1184,86 @@
     $("authErrorBox").classList.add("hidden");
   }
 
+  function doLogout() {
+    fetch("/api/auth/logout", { method: "POST" }).then(function () {
+      state.user = null;
+      state.profiles = [];
+      state.tutorInteractionId = null;
+      showAuthScreen("login");
+    });
+  }
+
+  function importBackupFile(file, statusEl, enterAppAfter) {
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function (ev) {
+      try {
+        var parsed = JSON.parse(ev.target.result);
+        fetch("/api/import", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(parsed),
+        })
+          .then(function (r) { return r.json(); })
+          .then(function (res) {
+            if (res.error) {
+              if (statusEl) statusEl.textContent = "⚠️ " + res.error;
+              return;
+            }
+            state.profiles = res.profiles || [];
+            if (state.profiles.length > 0) {
+              state.activeProfileId = state.profiles[0].id;
+              if (enterAppAfter) {
+                enterMainApp();
+              } else {
+                renderProfileSelect();
+                renderTopics();
+                renderProfilesEditor();
+                loadNextExercise();
+              }
+            }
+            if (statusEl) statusEl.textContent = "✅ Backup importat cu succes! Profilurile și progresul au fost restaurate.";
+          });
+      } catch (err) {
+        if (statusEl) statusEl.textContent = "⚠️ Fișier JSON invalid.";
+      }
+    };
+    reader.readAsText(file);
+  }
+
   function showAuthScreen(defaultMode) {
     $("appShell").classList.add("hidden");
+    $("onboardingScreen").classList.add("hidden");
     $("authScreen").classList.remove("hidden");
     $("showRegisterTabBtn").classList.toggle("hidden", !state.allowRegistration);
-    setAuthMode(defaultMode || (state.allowRegistration ? "login" : "login"));
+    setAuthMode(defaultMode || "login");
+  }
+
+  function showOnboardingScreen() {
+    $("authScreen").classList.add("hidden");
+    $("appShell").classList.add("hidden");
+    $("onboardingScreen").classList.remove("hidden");
+    $("onboardStatusText").textContent = "";
+  }
+
+  function enterMainApp() {
+    $("authScreen").classList.add("hidden");
+    $("onboardingScreen").classList.add("hidden");
+    $("appShell").classList.remove("hidden");
+
+    renderProfileSelect();
+    renderTopics();
+    loadNextExercise();
+
+    if (state.status && !state.status.geminiConfigured) {
+      var b = $("aiStatusBanner");
+      b.classList.remove("hidden");
+      b.textContent = "ℹ️ Modul AI așteaptă cheia gratuită GEMINI_API_KEY în .env (între timp toate exercițiile din «Exersează» merg 100% offline!).";
+    }
+
+    $("tutorChatLog").innerHTML = "";
+    var p = activeProfile();
+    addChatBubble("bot", "Salut, " + (p ? p.name : "") + "! 🦊 Sunt MateJoacă. Cu ce exercițiu de matematică vrei să te ajut azi? Poți să scrii sau să faci o poză la caiet!");
   }
 
   function handleAuthSubmit(e) {
@@ -1182,9 +1298,6 @@
   }
 
   function loadAuthenticatedApp() {
-    $("authScreen").classList.add("hidden");
-    $("appShell").classList.remove("hidden");
-
     fetch("/api/profiles")
       .then(function (r) {
         if (r.status === 401) {
@@ -1196,22 +1309,13 @@
       .then(function (res) {
         if (!res) return;
         state.profiles = res.profiles || [];
-        if (state.profiles.length > 0) {
-          state.activeProfileId = state.profiles[0].id;
+        if (state.profiles.length === 0) {
+          state.activeProfileId = null;
+          showOnboardingScreen();
+          return;
         }
-        renderProfileSelect();
-        renderTopics();
-        loadNextExercise();
-
-        if (state.status && !state.status.geminiConfigured) {
-          var b = $("aiStatusBanner");
-          b.classList.remove("hidden");
-          b.textContent = "ℹ️ Modul AI așteaptă cheia gratuită GEMINI_API_KEY în .env (între timp toate exercițiile din «Exersează» merg 100% offline!).";
-        }
-
-        $("tutorChatLog").innerHTML = "";
-        var p = activeProfile();
-        addChatBubble("bot", "Salut, " + (p ? p.name : "") + "! 🦊 Sunt MateJoacă. Cu ce exercițiu de matematică vrei să te ajut azi? Poți să scrii sau să faci o poză la caiet!");
+        state.activeProfileId = state.profiles[0].id;
+        enterMainApp();
       });
   }
 
@@ -1228,6 +1332,14 @@
       state.curriculum = results[1];
       var auth = results[2] || {};
       state.allowRegistration = auth.allowRegistration !== false;
+
+      if (state.status && state.status.version) {
+        var metaText = "MateJoacă v" + state.status.version + " • Creat de: " + (state.status.author || "Sebastian M");
+        var metaNodes = document.querySelectorAll(".js-app-meta");
+        for (var m = 0; m < metaNodes.length; m++) {
+          metaNodes[m].textContent = metaText;
+        }
+      }
 
       if (auth.authenticated && auth.user) {
         state.user = auth.user;

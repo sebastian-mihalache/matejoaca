@@ -51,35 +51,9 @@ loadEnvFile();
 const SESSION_SECRET = getOrCreateSessionSecret(DATA_DIR);
 const ALLOW_REGISTRATION = process.env.ALLOW_REGISTRATION !== "false";
 const curriculum = JSON.parse(fs.readFileSync(CURRICULUM_FILE, "utf8"));
-
-function createDefaultProfilesForOwner(ownerId) {
-  return [
-    {
-      id: `kid-${ownerId}-1`,
-      ownerId,
-      name: "Elev Clasa I",
-      grade: 1,
-      avatar: "🦊",
-      theme: "lego",
-      stars: 0,
-      streak: 0,
-      mastery: {},
-      mistakes: [],
-    },
-    {
-      id: `kid-${ownerId}-3`,
-      ownerId,
-      name: "Elev Clasa a III-a",
-      grade: 3,
-      avatar: "🦁",
-      theme: "minecraft",
-      stars: 0,
-      streak: 0,
-      mastery: {},
-      mistakes: [],
-    },
-  ];
-}
+const pkg = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, "package.json"), "utf8"));
+const APP_VERSION = pkg.version || "1.1.0";
+const APP_AUTHOR = pkg.author || "Sebastian M";
 
 function ensureStore() {
   if (!fs.existsSync(DATA_DIR)) {
@@ -231,6 +205,8 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, {
         ok: true,
         app: "MateJoacă",
+        version: APP_VERSION,
+        author: APP_AUTHOR,
         geminiConfigured: isGeminiConfigured(),
         model: process.env.GEMINI_MODEL || "gemini-helium",
         ttsModel: getTtsModel(),
@@ -293,19 +269,15 @@ const server = http.createServer(async (req, res) => {
       usersStore.users.push(newUser);
       writeUsersStore(usersStore);
 
-      // Link any legacy unowned profiles to the first parent account, or create default Clasa I & III profiles
+      // Link any legacy unowned profiles to the first parent account; otherwise let parent choose child's grade on onboarding
       const store = readStore();
       if (isFirstUser) {
         const legacyUnowned = (store.profiles || []).filter((p) => !p.ownerId);
         if (legacyUnowned.length > 0) {
           for (const p of legacyUnowned) p.ownerId = newUser.id;
-        } else {
-          store.profiles.push(...createDefaultProfilesForOwner(newUser.id));
+          writeStore(store);
         }
-      } else {
-        store.profiles.push(...createDefaultProfilesForOwner(newUser.id));
       }
-      writeStore(store);
 
       const token = createSessionToken(newUser, SESSION_SECRET);
       return sendJson(
@@ -391,6 +363,20 @@ const server = http.createServer(async (req, res) => {
       store.profiles.push(newProfile);
       writeStore(store);
       return sendJson(res, 201, { ok: true, profile: newProfile, profiles: getUserProfiles(store, user.id) });
+    }
+
+    if (pathname.startsWith("/api/profiles/") && req.method === "DELETE") {
+      const user = requireAuth(req, res);
+      if (!user) return;
+      const targetId = decodeURIComponent(pathname.slice("/api/profiles/".length));
+      const store = readStore();
+      const before = store.profiles.length;
+      store.profiles = (store.profiles || []).filter((p) => !(p.id === targetId && p.ownerId === user.id));
+      if (store.profiles.length === before) {
+        return sendJson(res, 404, { error: "Profilul nu a fost găsit." });
+      }
+      writeStore(store);
+      return sendJson(res, 200, { ok: true, profiles: getUserProfiles(store, user.id) });
     }
 
     if (pathname === "/api/exercise" && req.method === "GET") {
@@ -548,7 +534,7 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, HOST, () => {
   const ips = getLocalIPs();
-  console.log(`\n🦊 MateJoacă (Matematică 0–IV România) pornit!`);
+  console.log(`\n🦊 MateJoacă v${APP_VERSION} (Matematică 0–IV România) — Creat de: ${APP_AUTHOR}`);
   console.log(`   Pe acest sistem: http://localhost:${PORT}`);
   if (ips.length > 0) {
     for (const ip of ips) {

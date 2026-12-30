@@ -43,6 +43,63 @@
       <p class="muted small" style="margin-top:14px;text-align:center">
         💡 Te loghezi o singură dată pe tableta/telefonul copiilor — sesiunea rămâne activă 30 de zile.
       </p>
+      <p class="app-meta-line js-app-meta"></p>
+    </div>
+  </div>
+
+  <!-- ONBOARDING SCREEN (CREATE FIRST CHILD PROFILE FOR A SPECIFIC GRADE) -->
+  <div id="onboardingScreen" class="auth-screen hidden">
+    <div class="card auth-card" style="max-width:480px">
+      <div class="auth-header">
+        <div class="brand-logo" style="font-size:44px">👧👦</div>
+        <h1>Bine ai venit!</h1>
+        <p class="muted">Pentru ce clasă vrei să creezi primul profil de elev? Poți adăuga oricând mai mulți copii din <strong>Mod Părinte</strong>.</p>
+      </div>
+
+      <form id="onboardingForm" class="mini-form">
+        <label for="onboardKidName" class="small muted">Nume sau poreclă copil:</label>
+        <input id="onboardKidName" type="text" placeholder="Ex: Ana, Matei..." required />
+
+        <label class="small muted" style="margin-top:4px">Alege clasa (Programa România 0–IV):</label>
+        <div id="onboardGradeGrid" class="grade-pick-grid">
+          <button type="button" class="grade-pick-btn" data-grade="0"><strong>Clasa 0</strong><span>Pregătitoare</span></button>
+          <button type="button" class="grade-pick-btn active" data-grade="1"><strong>Clasa I</strong><span>7–8 ani</span></button>
+          <button type="button" class="grade-pick-btn" data-grade="2"><strong>Clasa a II-a</strong><span>8–9 ani</span></button>
+          <button type="button" class="grade-pick-btn" data-grade="3"><strong>Clasa a III-a</strong><span>9–10 ani</span></button>
+          <button type="button" class="grade-pick-btn" data-grade="4"><strong>Clasa a IV-a</strong><span>10–11 ani</span></button>
+        </div>
+        <input type="hidden" id="onboardKidGrade" value="1" />
+
+        <div class="mini-row" style="margin-top:4px">
+          <select id="onboardKidTheme" aria-label="Tema preferată">
+            <option value="lego">🧱 LEGO</option>
+            <option value="minecraft">💎 Minecraft</option>
+            <option value="fotbal">⚽ Fotbal</option>
+            <option value="animale">🐶 Animale</option>
+            <option value="spatiu">⭐ Spațiu</option>
+            <option value="general">🍎 Clasic</option>
+          </select>
+          <select id="onboardKidAvatar" aria-label="Avatar">
+            <option value="🦊">🦊 Vulpiță</option>
+            <option value="🦁">🦁 Leu</option>
+            <option value="🦉">🦉 Bufniță</option>
+            <option value="🐼">🐼 Panda</option>
+            <option value="🚀">🚀 Rachetă</option>
+            <option value="🦄">🦄 Unicorn</option>
+          </select>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="margin-top:8px">🚀 Începe MateJoacă!</button>
+      </form>
+
+      <div style="margin-top:14px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <label class="btn btn-soft btn-sm file-btn">
+          ⬆️ Importă backup JSON
+          <input id="onboardImportInput" type="file" accept="application/json,.json" hidden />
+        </label>
+        <button id="onboardLogoutBtn" type="button" class="btn btn-ghost btn-sm">🚪 Deconectare</button>
+      </div>
+      <p id="onboardStatusText" class="muted small" style="margin-top:6px"></p>
     </div>
   </div>
 
@@ -318,6 +375,7 @@
       </div>
     </section>
   </main>
+  <footer class="app-footer js-app-meta">MateJoacă v1.1.0 • Creat de: Sebastian M</footer>
   </div>
 
   <script src="/app.js"></script>

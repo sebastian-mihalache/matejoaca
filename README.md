@@ -1,65 +1,95 @@
 # 🦊 MateJoacă — Tutor Matematică Clasele 0–IV (România)
 
-Aplicație web ușoară (PWA) + Tutor AI pentru copii de clasele **Pregătitoare – a IV-a**, aliniată la programele oficiale din România (**OMEN 3418/2013** și **OMEN 5003/2014**).
+> **Versiune:** `v1.1.0`  
+> **Creat de:** Sebastian M  
+> **Programă școlară:** Oficială România — OMEN 3418/2013 (CP–II) & OMEN 5003/2014 (III–IV)
 
-Funcționează din browser pe **Mac M1**, **Surface Pro 7 (4 GB RAM)**, **iPad vechi**, **tabletă Android** și **telefoane**, fără să încarce dispozitivele și fără dependențe grele.
-
-## Ce include
-
-1. **🎯 Mod Copil (`Exersează`)** — funcționează 100% și fără cheie AI:
-   - Exerciții generate determinist pentru toate cele 5 clase (**CP, I, II, III, IV**), cu focus pe **Clasa I** și **Clasa a III-a**.
-   - Vizualizări interactive: *zeci și unități*, completare la 10 (*trecere peste ordin*), balanță (*termen necunoscut ☐*), tabla înmulțirii vizuală, **Metoda figurativă (segmente)**, fracții, perimetru/arie.
-   - **🔊 Citire cu voce în română** (gratuit, cu vocea nativă a dispozitivului).
-   - **✏️ Caiet cu pătrățele (HTML5 Canvas)** — suport deget / stylus / Surface Pen, cu buton direct **„Verifică ciorna cu AI”**.
-   - **💡 Scară de indicii** (Indiciu 1 → Indiciu 2 → Rezolvare pas cu pas) + **Sfat pentru părinte**.
-2. **🤖 Tutor AI & Temă (Foto / Chat)**:
-   - Metodă socratică strictă (nu dă direct răspunsul final, pune pași mici și laudă efortul).
-   - Poți încărca o **poză cu tema / caietul** (comprimată automat pentru tablete vechi).
-   - Respectă strict ce metode sunt **permise** și **interzise** la fiecare clasă (ex: fără ecuații cu `x` în Clasa a III-a!).
-3. **🔁 Recapitulare**:
-   - Urmărește progresul pe lecții și reține automat greșelile recente pentru revizuire.
-4. **👨‍👩‍👧‍👦 Mod Părinte („Cum să-i explic?”)**:
-   - Introduci un exercițiu sau faci o poză și primești în 30 secunde: metoda oficială de la școală, ce să NU predai încă, analogie pe vârsta copilului și 2 întrebări ghidate.
-   - Ghid rapid *Ce DA / Ce NU* pe fiecare clasă + editor de profiluri pentru copii (nume, clasă, avatar, temă preferată: LEGO, Minecraft, Fotbal, Animale, Spațiu).
+**MateJoacă** este o aplicație web ușoară (**PWA**) și un **Tutor AI** de matematică pentru copii de **Clasa Pregătitoare – Clasa a IV-a**, construită să ruleze rapid pe orice dispozitiv (**Surface Pro 7 cu 4 GB RAM**, **iPad vechi**, **tabletă Android**, **telefoane**, **Mac M1**, **Ubuntu Server** sau **AWS Free Tier**) cu **0 dependențe externe npm**.
 
 ---
 
-## Pornire rapidă pe Mac M1
+## ✨ Funcționalități principale
 
+- **📚 Programa oficială România (Clasele 0–IV):**
+  - 5 clase, 25 de lecții cu convenții românești (`:`, `×`, `,`, `.`) și terminologie exactă de la școală (*termeni, descăzut, cât/rest, trecere peste ordin, metoda figurativă, metoda mersului invers*).
+  - Reguli stricte **Ce DA / Ce NU încă** per clasă (de ex. **fără ecuații cu `x`** în clasele 0–IV).
+- **🎯 Mod Copil (`Exersează` & `Recapitulare`):**
+  - Generator determinist de exerciții (merge 100% și fără internet/cheie AI).
+  - Vizualizări interactive (*zeci și unități*, completare la 10, balanță `☐`, tabla înmulțirii vizuală, **Metoda figurativă cu segmente**, fracții, perimetru/arie).
+  - **✏️ Caiet cu pătrățele (Canvas)** cu suport deget / stylus / Surface Pen / Apple Pencil și buton **„Verifică ciorna cu AI”**.
+  - **💡 Indicii pas cu pas** + recapitulare automată a greșelilor + teme pe gustul copilului (*LEGO, Minecraft, Fotbal, Animale, Spațiu*).
+- **🤖 Tutor AI Socratic & 👨‍👩‍👧‍👦 Mod Părinte („Cum să-i explic?”):**
+  - **Mod Copil:** ghidează pas cu pas fără să dea direct răspunsul final; acceptă **poze din teme/caiet**.
+  - **Mod Părinte:** din text sau poză la culegere generează în 30s metoda oficială de la școală, ce să NU predai încă, o analogie pe vârsta copilului și 2–3 întrebări ghidate.
+  - **Failover automat** între modelele Gemini la vârfuri de trafic (`503`/`429`).
+- **🔊 Voce Naturală în Română (Google Gemini TTS):**
+  - `gemini-3.8-flash-lite-tts` cu selector de voce (*Kore, Aoede, Leda, Sulafat, Puck, Zephyr*) și **cache WAV local** (`data/tts-cache/`), cu fallback automat pe vocea dispozitivului.
+- **🔐 Autentificare Părinte, Onboarding pe Clasǎ & Backup:**
+  - Conturi de părinte izolate (parole `scrypt` + cookie `HttpOnly` pe 30 de zile).
+  - La primul login, alegi clasa (0–IV) pentru primul profil de copil; poți adăuga, edita sau șterge profiluri oricând.
+  - **Export / Import JSON** în 1 click din **Mod Părinte** + utilitar CLI pentru resetare parolă.
+
+---
+
+## 🚀 Pornire rapidă
+
+### Varianta A — Docker pe Server Ubuntu / Linux / AWS EC2 (Recomandat)
 ```bash
+git clone git@github.com:sebastian-mihalache/matejoaca.git ~/matejoaca
+cd ~/matejoaca
+cp .env.example .env
+openssl rand -hex 32   # pune rezultatul la SESSION_SECRET în .env
+nano .env              # adaugă GEMINI_API_KEY și SESSION_SECRET
+
+mkdir -p data && sudo chown -R 1000:1000 data
+docker compose up -d --build
+curl http://localhost:3000/api/health
+```
+Deschide pe tablete/telefoane din rețeaua Wi-Fi: `http://<IP-SERVER>:3000` sau `http://<hostname>.local:3000`.
+
+### Varianta B — Local pe Mac M1 (Dezvoltare)
+```bash
+cd ~/Documents/AI-Joaca
+cp .env.example .env
+# adaugă GEMINI_API_KEY în .env
 ./start.sh
 ```
-
-Apoi deschide în browser:
-- Pe acest Mac: `http://localhost:3000`
-- Pe **Surface Pro 7 / iPad vechi / Android / telefoane** (pe același Wi-Fi): deschide linkul `http://<IP-ul-Mac-ului>:3000` afișat în terminal (și în tab-ul **Mod Părinte**).
-
-### Activare Tutor AI & Foto (Gratuit cu Gemini API)
-
-1. Creează o cheie gratuită în Google AI Studio (`GEMINI_API_KEY`).
-2. Copiază `.env.example` în `.env`:
-   ```bash
-   cp .env.example .env
-   ```
-3. Adaugă cheia ta în `.env`:
-   ```env
-   GEMINI_API_KEY=cheia_ta_aici
-   ```
-4. Repornește `./start.sh`.
+Deschide `http://localhost:3000`.
 
 ---
 
-## Git & Migrare ulterioară
+## 🔄 Comenzi utile (Update & Administrare Useri)
 
-Fișierele sensibile (`.env` și datele copiilor din `data/`) sunt deja ignorate în `.gitignore`.
-
-### Inițializare Git:
+### Actualizare server din Git (păstrează datele din `./data`)
 ```bash
-git init
-git add .
-git commit -m "Initial MateJoaca RO 0-4 math tutor MVP"
+cd ~/matejoaca && git pull && docker compose up -d --build
 ```
 
-### Migrare mai târziu:
-- **Calculator vechi (Windows / Linux):** instalează Node.js 18+, copiază repo-ul și rulează `node server/server.mjs`. Pentru HTTPS pe tablete (cameră live / microfon), poți adăuga un **Cloudflare Tunnel** gratuit.
-- **Google Firebase / Cloud Run / Vercel / AWS:** frontend-ul din `public/` este complet static, iar backend-ul din `server/` are 0 dependențe externe și poate fi mutat direct într-un container / Cloud Function / Firebase App Hosting.
+### Listare useri & Resetare parolă părinte
+```bash
+# În Docker (Ubuntu):
+docker compose exec matejoaca node server/reset-password.mjs list
+docker compose exec matejoaca node server/reset-password.mjs <username> <parola_noua>
+
+# Local (Mac):
+node server/reset-password.mjs list
+node server/reset-password.mjs <username> <parola_noua>
+```
+
+---
+
+## 📖 Documentație suplimentară
+- [START.md](START.md) — Ghid rapid de pornire pe Mac
+- [DEPLOY.md](DEPLOY.md) — Ghid server propriu, HTTPS (Caddy / Cloudflare Tunnel) și **AWS Free Tier**
+- [PROJECT_SUMMARY.md](PROJECT_SUMMARY.md) — Rezumat complet arhitectură, setup server & roadmap
+
+---
+
+## 🧾 Istoric versiuni (Changelog)
+
+- **`v1.1.0`** — Autentificare părinte (`scrypt` + cookie 30 zile), ecran de onboarding cu alegere clasă (0–IV), ștergere profiluri, export/import backup JSON, voce naturală **Google Gemini TTS** cu cache WAV local, failover automat între modelele Gemini, `Dockerfile` + `docker-compose.yml`, CLI resetare parolă.
+- **`v1.0.0`** — Versiunea inițială: programa oficială România (0–IV), 25 de lecții interactive cu vizualizări, caiet cu pătrățele, Tutor AI Socratic, Mod Părinte „Cum să-i explic?” și suport poze teme.
+
+---
+
+*Creat de: **Sebastian M***
