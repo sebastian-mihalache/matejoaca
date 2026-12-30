@@ -1,0 +1,37 @@
+services:
+  matejoaca:
+    build: .
+    container_name: matejoaca
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3000}:3000"
+    env_file:
+      - .env
+    environment:
+      - DATA_DIR=/app/data
+    volumes:
+      - ./data:/app/data
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  # Optional: Automatic HTTPS reverse proxy (uncomment on VPS / AWS EC2 with a domain or DuckDNS)
+  # caddy:
+  #   image: caddy:2-alpine
+  #   container_name: matejoaca-caddy
+  #   restart: unless-stopped
+  #   ports:
+  #     - "80:80"
+  #     - "443:443"
+  #   command: caddy reverse-proxy --from mate.domeniul-tau.ro --to matejoaca:3000
+  #   volumes:
+  #     - caddy_data:/data
+  #     - caddy_config:/config
+  #   depends_on:
+  #     - matejoaca
+
+# volumes:
+#   caddy_data:
+#   caddy_config:

@@ -1,0 +1,12 @@
+{
+  "name": "matejoaca-ro",
+  "version": "1.0.0",
+  "description": "Tutor și exerciții interactive de matematică pentru clasele 0–IV (programa oficială România: OMEN 3418/2013 & OMEN 5003/2014)",
+  "type": "module",
+  "scripts": {
+    "start": "node server/server.mjs"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

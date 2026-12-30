@@ -1,0 +1,10 @@
+{
+  "name": "MateJoacă — Matematică Clasele 0–IV (România)",
+  "short_name": "MateJoacă",
+  "description": "Tutor și exerciții de matematică pentru clasele Pregătitoare – a IV-a, după programa din România.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f8fc",
+  "theme_color": "#2563eb",
+  "lang": "ro"
+}

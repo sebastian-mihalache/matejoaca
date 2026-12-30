@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="MateJoacă" />
+  <meta name="theme-color" content="#2563eb" />
+  <title>MateJoacă — Tutor Matematică 0–IV (România)</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- AUTH SCREEN (PARENT LOGIN / REGISTER) -->
+  <div id="authScreen" class="auth-screen hidden">
+    <div class="card auth-card">
+      <div class="auth-header">
+        <div class="brand-logo" style="font-size:44px">🦊</div>
+        <h1>MateJoacă</h1>
+        <p class="muted">Matematică Clasele 0–IV (România) • Autentificare Părinte</p>
+      </div>
+
+      <div id="authModeTabs" class="auth-tabs">
+        <button id="showLoginTabBtn" type="button" class="tab-btn active">🔐 Autentificare</button>
+        <button id="showRegisterTabBtn" type="button" class="tab-btn">✨ Cont nou părinte</button>
+      </div>
+
+      <form id="authForm" class="mini-form">
+        <div id="authDisplayNameWrap" class="hidden">
+          <label for="authDisplayName" class="small muted">Nume afișat (opțional, ex: Sebastian):</label>
+          <input id="authDisplayName" type="text" placeholder="Ex: Sebastian" autocomplete="name" />
+        </div>
+        <label for="authUsername" class="small muted">Utilizator părinte (litere/cifre):</label>
+        <input id="authUsername" type="text" placeholder="ex: sebastian" required autocomplete="username" />
+
+        <label for="authPassword" class="small muted">Parolă (min. 4 caractere):</label>
+        <input id="authPassword" type="password" placeholder="••••••" required autocomplete="current-password" />
+
+        <div id="authErrorBox" class="feedback-box err hidden"></div>
+        <button id="authSubmitBtn" type="submit" class="btn btn-primary" style="margin-top:6px">Intră în cont</button>
+      </form>
+
+      <p class="muted small" style="margin-top:14px;text-align:center">
+        💡 Te loghezi o singură dată pe tableta/telefonul copiilor — sesiunea rămâne activă 30 de zile.
+      </p>
+    </div>
+  </div>
+
+  <div id="appShell" class="hidden">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-logo">🦊</span>
+      <div>
+        <div class="brand-title">MateJoacă</div>
+        <div class="brand-sub">Matematică 0–IV • România</div>
+      </div>
+    </div>
+
+    <div class="profile-bar">
+      <select id="profileSelect" class="profile-select" aria-label="Alege copilul"></select>
+      <div class="stat-pill" title="Steluțe câștigate">⭐ <span id="starCount">0</span></div>
+      <div class="stat-pill" title="Serie corectă">🔥 <span id="streakCount">0</span></div>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab-btn active" data-tab="practice">🎯 Exersează</button>
+    <button class="tab-btn" data-tab="tutor">🤖 Tutor AI &amp; Temă</button>
+    <button class="tab-btn" data-tab="recap">🔁 Recapitulare</button>
+    <button class="tab-btn" data-tab="parent">👨‍👩‍👧‍👦 Mod Părinte</button>
+  </nav>
+
+  <main class="container">
+    <!-- TAB 1: EXERSEAZĂ (KID MODE) -->
+    <section id="tab-practice" class="tab-panel active">
+      <div class="grade-banner">
+        <div>
+          <h2 id="gradeHeading">Clasa I</h2>
+          <p id="gradeSubtitle" class="muted">Alege o lecție din programă și hai să rezolvăm împreună!</p>
+        </div>
+        <div class="session-progress">
+          <div class="session-label">Sesiune scurtă: <strong id="sessionCount">0 / 6</strong></div>
+          <div class="progress-track"><div id="sessionBar" class="progress-fill" style="width:0%"></div></div>
+        </div>
+      </div>
+
+      <div id="topicGrid" class="topic-grid"></div>
+
+      <div id="exerciseCard" class="card exercise-card">
+        <div class="exercise-top">
+          <span id="exerciseTopicBadge" class="badge">Lecție</span>
+          <div class="exercise-actions">
+            <button id="speakBtn" class="btn btn-soft" type="button">🔊 Citește cu voce</button>
+            <button id="togglePadBtn" class="btn btn-soft" type="button">✏️ Caiet cu pătrățele</button>
+            <button id="nextExerciseBtn" class="btn btn-soft" type="button">⏭️ Alt exercițiu</button>
+          </div>
+        </div>
+
+        <div id="exercisePrompt" class="exercise-prompt">Se încarcă exercițiul...</div>
+
+        <!-- Visual Manipulative Area -->
+        <div id="visualBox" class="visual-box"></div>
+
+        <!-- Answer Choices + Direct Input -->
+        <div id="choicesBox" class="choices-grid"></div>
+
+        <form id="answerForm" class="answer-form">
+          <input id="answerInput" type="text" inputmode="text" autocomplete="off" placeholder="Sau scrie răspunsul aici..." />
+          <button type="submit" class="btn btn-primary">Verifică ✓</button>
+        </form>
+
+        <div id="feedbackBox" class="feedback-box hidden"></div>
+
+        <!-- Hint Ladder -->
+        <div class="hint-row">
+          <button id="hintBtn" class="btn btn-warn" type="button">💡 Dă-mi un indiciu</button>
+          <button id="explainElseBtn" class="btn btn-outline" type="button">🤖 Explică-mi altfel (AI)</button>
+          <button id="showParentTipBtn" class="btn btn-ghost" type="button">👨‍👩‍👧 Sfat pentru părinte</button>
+        </div>
+        <div id="hintBox" class="hint-box hidden"></div>
+        <div id="inlineParentTip" class="parent-tip-box hidden"></div>
+
+        <!-- Collapsible Squared-Paper Scratchpad -->
+        <div id="scratchpadWrap" class="scratchpad-wrap hidden">
+          <div class="pad-toolbar">
+            <span>📓 Caiet de ciornă (deget / stylus / mouse)</span>
+            <div class="pad-tools">
+              <button type="button" class="color-dot active" data-color="#1d4ed8" style="background:#1d4ed8" title="Albastru"></button>
+              <button type="button" class="color-dot" data-color="#dc2626" style="background:#dc2626" title="Roșu"></button>
+              <button type="button" class="color-dot" data-color="#15803d" style="background:#15803d" title="Verde"></button>
+              <button type="button" class="color-dot" data-color="#111827" style="background:#111827" title="Negru"></button>
+              <button id="clearPadBtn" class="btn btn-soft btn-sm" type="button">🧹 Șterge</button>
+              <button id="sendPadToAiBtn" class="btn btn-primary btn-sm" type="button">🤖 Verifică ciorna cu AI</button>
+            </div>
+          </div>
+          <canvas id="scratchCanvas" width="760" height="320"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: TUTOR AI & TEMĂ (FOTO / CHAT) -->
+    <section id="tab-tutor" class="tab-panel">
+      <div class="card">
+        <div class="card-header-row">
+          <div>
+            <h2>🤖 Tutorul tău MateJoacă</h2>
+            <p class="muted">Întreabă orice despre matematică sau fă o poză la temă / caiet. Te ajut pas cu pas!</p>
+          </div>
+          <button id="resetTutorBtn" class="btn btn-soft btn-sm" type="button">🔄 Conversație nouă</button>
+        </div>
+
+        <div id="aiStatusBanner" class="status-banner hidden"></div>
+
+        <div id="tutorChatLog" class="chat-log"></div>
+
+        <div class="quick-chips">
+          <button type="button" class="chip" data-msg="Nu înțeleg exercițiul. Poți să îmi explici mai simplu?">😕 Nu înțeleg</button>
+          <button type="button" class="chip" data-msg="Explică-mi altfel, cu o poveste sau un joc!">🎲 Explică-mi altfel</button>
+          <button type="button" class="chip" data-msg="Dă-mi un mic indiciu pentru pasul următor, fără răspunsul final.">💡 Dă-mi un indiciu</button>
+          <button type="button" class="chip" data-msg="Verifică-mi rezolvarea pas cu pas și spune-mi ce am făcut bine.">✅ Verifică-mi rezolvarea</button>
+        </div>
+
+        <div id="tutorPhotoPreviewWrap" class="photo-preview hidden">
+          <img id="tutorPhotoPreview" alt="Previzualizare temă" />
+          <button id="clearTutorPhotoBtn" type="button" class="btn btn-soft btn-sm">✕ Scoate poza</button>
+        </div>
+
+        <form id="tutorForm" class="chat-form">
+          <label class="btn btn-soft file-btn" title="Fă o poză sau încarcă o imagine">
+            📷 Poză temă
+            <input id="tutorPhotoInput" type="file" accept="image/*" capture="environment" hidden />
+          </label>
+          <input id="tutorInput" type="text" placeholder="Scrie întrebarea sau exercițiul aici..." autocomplete="off" />
+          <button type="submit" class="btn btn-primary">Trimite</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- TAB 3: RECAPITULARE -->
+    <section id="tab-recap" class="tab-panel">
+      <div class="card">
+        <div class="card-header-row">
+          <div>
+            <h2>🔁 Recapitulare &amp; Întărire</h2>
+            <p class="muted">Reluăm rapid subiectele unde au apărut greșeli sau facem un mix din toată programa clasei.</p>
+          </div>
+          <button id="startMixRecapBtn" class="btn btn-primary" type="button">🎲 Exercițiu aleatoriu din clasă</button>
+        </div>
+
+        <h3>📊 Progresul pe lecții</h3>
+        <div id="masteryList" class="mastery-list"></div>
+
+        <h3 style="margin-top:20px">📝 Greșeli recente de revăzut</h3>
+        <div id="mistakesList" class="mistakes-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: MOD PĂRINTE ("CUM SĂ-I EXPLIC?") -->
+    <section id="tab-parent" class="tab-panel">
+      <div class="grid-2">
+        <!-- Parent Co-Pilot -->
+        <div class="card">
+          <h2>👨‍👩‍👧‍👦 Co-Pilot Părinte: „Cum să-i explic?”</h2>
+          <p class="muted">Introdu un exercițiu sau fă o poză la tema din caiet/culegere. Primești în 30 de secunde: metoda oficială din România, ce să NU predai încă, o analogie pe vârsta copilului și 2 întrebări ghidate.</p>
+
+          <div class="form-row">
+            <label for="parentGradeSelect">Clasa copilului:</label>
+            <select id="parentGradeSelect"></select>
+          </div>
+
+          <textarea id="parentProblemInput" rows="3" placeholder="Ex: «Ana și Matei au împreună 36 de mere. Matei are de 3 ori mai multe decât Ana...» sau «Cum explic scăderea 14 - 8 în Clasa I?»"></textarea>
+
+          <div id="parentPhotoPreviewWrap" class="photo-preview hidden">
+            <img id="parentPhotoPreview" alt="Previzualizare temă părinte" />
+            <button id="clearParentPhotoBtn" type="button" class="btn btn-soft btn-sm">✕ Scoate poza</button>
+          </div>
+
+          <div class="form-actions">
+            <label class="btn btn-soft file-btn">
+              📷 Poză din manual / culegere
+              <input id="parentPhotoInput" type="file" accept="image/*" capture="environment" hidden />
+            </label>
+            <button id="askParentCopilotBtn" class="btn btn-primary" type="button">✨ Explică-mi ca părinte</button>
+          </div>
+
+          <div id="parentCopilotReply" class="copilot-reply hidden"></div>
+        </div>
+
+        <!-- Curriculum Guardrails + Profiles + Devices -->
+        <div class="stack">
+          <div class="card">
+            <h3>📚 Ghid Programă Oficială (Ce DA / Ce NU încă)</h3>
+            <div id="curriculumGuardrails"></div>
+          </div>
+
+          <div class="card">
+            <h3>👧👦 Profiluri Copii</h3>
+            <div id="profilesEditorList"></div>
+            <hr class="sep" />
+            <form id="addProfileForm" class="mini-form">
+              <strong>Adaugă sau editează un profil:</strong>
+              <input type="hidden" id="editProfileId" />
+              <input id="newKidName" type="text" placeholder="Nume / Poreclă (ex: Maria)" required />
+              <div class="mini-row">
+                <select id="newKidGrade">
+                  <option value="0">Clasa Pregătitoare (0)</option>
+                  <option value="1" selected>Clasa I</option>
+                  <option value="2">Clasa a II-a</option>
+                  <option value="3">Clasa a III-a</option>
+                  <option value="4">Clasa a IV-a</option>
+                </select>
+                <select id="newKidTheme">
+                  <option value="lego">🧱 LEGO</option>
+                  <option value="minecraft">💎 Minecraft</option>
+                  <option value="fotbal">⚽ Fotbal</option>
+                  <option value="animale">🐶 Animale</option>
+                  <option value="spatiu">⭐ Spațiu</option>
+                  <option value="general">🍎 Clasic</option>
+                </select>
+                <select id="newKidAvatar">
+                  <option value="🦊">🦊</option>
+                  <option value="🦁">🦁</option>
+                  <option value="🦉">🦉</option>
+                  <option value="🐼">🐼</option>
+                  <option value="🚀">🚀</option>
+                  <option value="🦄">🦄</option>
+                </select>
+              </div>
+              <button type="submit" class="btn btn-primary btn-sm">Salvează profilul</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <h3>🔊 Setări Voce (Citire în Română)</h3>
+            <div class="mini-form">
+              <label for="voiceEngineSelect" class="small muted">Motor voce:</label>
+              <select id="voiceEngineSelect">
+                <option value="gemini">✨ Google Gemini TTS (voce naturală AI)</option>
+                <option value="local">💻 Voce locală (browser / offline)</option>
+              </select>
+              <label for="geminiVoiceSelect" class="small muted">Voce Gemini:</label>
+              <div class="mini-row">
+                <select id="geminiVoiceSelect">
+                  <option value="Kore">Kore (caldă, clară)</option>
+                  <option value="Aoede">Aoede (prietenoasă)</option>
+                  <option value="Leda">Leda (blândă)</option>
+                  <option value="Sulafat">Sulafat (expresivă)</option>
+                  <option value="Puck">Puck (jucăușă)</option>
+                  <option value="Zephyr">Zephyr (energică)</option>
+                </select>
+                <button id="testVoiceBtn" type="button" class="btn btn-soft btn-sm">🔊 Testează</button>
+              </div>
+              <p id="voiceNoteText" class="muted small" style="margin:4px 0 0"></p>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>🔐 Cont Părinte &amp; Export / Migrare Server</h3>
+            <p class="muted small">Autentificat ca: <strong id="loggedInUserLabel">...</strong></p>
+            <div class="form-actions" style="margin-top:6px">
+              <button id="exportDataBtn" type="button" class="btn btn-soft btn-sm">⬇️ Exportă backup (JSON)</button>
+              <label class="btn btn-soft btn-sm file-btn">
+                ⬆️ Importă backup
+                <input id="importDataInput" type="file" accept="application/json,.json" hidden />
+              </label>
+              <button id="logoutBtn" type="button" class="btn btn-warn btn-sm">🚪 Deconectare</button>
+            </div>
+            <p id="exportStatusText" class="muted small" style="margin-top:8px"></p>
+          </div>
+
+          <div class="card">
+            <h3>📱 Conectare Surface, iPad, Android &amp; Telefoane</h3>
+            <p class="muted">Pe aceeași rețea Wi-Fi, deschide unul din linkurile de mai jos în Safari / Chrome / Edge și alege <em>Add to Home Screen</em>:</p>
+            <div id="lanUrlsBox" class="lan-box">Se încarcă...</div>
+            <p class="muted small" style="margin-top:8px">Status AI: <strong id="aiStatusText">...</strong></p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

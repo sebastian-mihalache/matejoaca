@@ -1,0 +1,346 @@
+{
+  "region": "RO",
+  "sources": [
+    {
+      "name": "OMEN 3418/2013 - Matematică și explorarea mediului (CP - Clasa a II-a)",
+      "url": "https://www.edums.ro/invprimar/25_Matematica_explorarea_mediului_CP_II_OMEN.pdf"
+    },
+    {
+      "name": "OMEN 5003/2014 - Matematică (Clasele a III-a și a IV-a)",
+      "url": "https://rocnee.eu/images/rocnee/fisiere/programe_scolare/Inv%20primar/OMEN%205003_MATEMATICA_STIINTE_CLS%20III_IV.pdf"
+    }
+  ],
+  "ro_conventions": {
+    "division_symbol": ":",
+    "multiplication_symbol": "× (clasele II-III) sau · (clasele III-IV)",
+    "decimal_separator": ",",
+    "thousands_separator": ".",
+    "terminology": {
+      "addition": "termeni + termen = sumă (total)",
+      "subtraction": "descăzut - scăzător = diferență (rest)",
+      "multiplication": "factori (factor × factor) = produs",
+      "division": "deîmpărțit : împărțitor = cât (și rest)",
+      "keywords": [
+        "cu X mai mult -> adunare (+)",
+        "cu X mai puțin -> scădere (-)",
+        "de X ori mai mult / mai mare -> înmulțire (×)",
+        "de X ori mai puțin / mai mic -> împărțire (:)",
+        "trecere peste ordin -> completare la zece / împrumut de la zece",
+        "metoda figurativă (grafică) -> reprezentarea mărimilor prin segmente egale",
+        "metoda mersului invers -> rezolvare de la sfârșit spre început cu operații inverse"
+      ]
+    }
+  },
+  "grades": [
+    {
+      "id": 0,
+      "code": "CP",
+      "name": "Clasa Pregătitoare (Clasa 0)",
+      "age": "6-7 ani",
+      "subject": "Matematică și explorarea mediului (MEM)",
+      "maxNumber": 31,
+      "allowedMethods": [
+        "Numărare cu obiecte, degete, bețișoare, desene",
+        "Numărare cu pas dat (din 2 în 2, din 5 în 5)",
+        "Adunări și scăderi simple cu 1-5 unități în 0-31",
+        "Comparare vizuală și ordonare",
+        "Recunoaștere intuitivă forme plane și corpuri",
+        "Măsurări non-standard (palma, pasul), timp intuitiv, bani (1, 5, 10 lei)"
+      ],
+      "forbiddenMethods": [
+        "Calcul în coloană cu trecere peste ordin",
+        "Înmulțire sau împărțire",
+        "Numere peste 31",
+        "Ecuații sau litere necunoscute (x, a)",
+        "Numere negative sau fracții"
+      ],
+      "topics": [
+        {
+          "id": "g0-numere",
+          "domain": "Numere (0 – 31)",
+          "title": "Numere 0–31, comparare și pas dat",
+          "summary": "Recunoaștere, scriere, citire, comparare, ordonare și numărare din 2 în 2 sau din 5 în 5.",
+          "analogy": "Numărăm trepte, cuburi LEGO sau bomboane grupate câte 2 sau câte 5."
+        },
+        {
+          "id": "g0-operatii",
+          "domain": "Operații",
+          "title": "Adunări și scăderi cu 1–5 unități",
+          "summary": "Adunarea și scăderea în concentrul 0–31 cu 1–5 unități, folosind numărătoarea și obiectele.",
+          "analogy": "Mai punem mere în coș (+) sau mâncăm din ele (-)."
+        },
+        {
+          "id": "g0-geometrie",
+          "domain": "Geometrie",
+          "title": "Forme plane, corpuri și orientare",
+          "summary": "Pătrat, dreptunghi, cerc, triunghi; cub, sferă; stânga/dreapta, sus/jos, înăuntru/afară.",
+          "analogy": "Roata e cerc, cartea e dreptunghi, zarul e cub, mingea e sferă."
+        },
+        {
+          "id": "g0-masurari",
+          "domain": "Măsurări",
+          "title": "Timp, lungime și bani (1, 5, 10 lei)",
+          "summary": "Zilele săptămânii, lunile, anotimpurile, ora fixă, palma/pasul, bancnote de 1, 5, 10 lei.",
+          "analogy": "Jocul de-a magazinul cu bancnote de 1, 5 și 10 lei."
+        }
+      ]
+    },
+    {
+      "id": 1,
+      "code": "I",
+      "name": "Clasa I",
+      "age": "7-8 ani",
+      "subject": "Matematică și explorarea mediului (MEM)",
+      "maxNumber": 100,
+      "allowedMethods": [
+        "Descompunere în zeci și unități (Z și U)",
+        "Adunare/scădere până la 100 fără trecere peste ordin",
+        "Adunare/scădere până la 20 CU trecere peste ordin (completare la 10: ex. 8+5 = 8+2+3)",
+        "Aflarea termenului necunoscut prin încercări, metoda balanței sau proba operației (folosind căsuță ☐, nu x)",
+        "Probleme cu 1-2 operații",
+        "Numere pare/impare, rotunjire la zeci",
+        "Centimetru, litru, lei și bani până la 100 lei, ceasul la oră fixă și jumătate"
+      ],
+      "forbiddenMethods": [
+        "Înmulțire sau împărțire (se introduc în Clasa a II-a)",
+        "Adunări/scăderi peste 20 cu trecere peste ordin (ex. 47 + 28 este pentru Clasa a II-a)",
+        "Ecuații cu x sau algebră",
+        "Numere negative sau fracții scrise cu linie de fracție",
+        "Paranteze"
+      ],
+      "topics": [
+        {
+          "id": "g1-numere",
+          "domain": "Numere (0 – 100)",
+          "title": "Zeci și unități, pare/impare, rotunjire",
+          "summary": "Citire, scriere, comparare, ordonare, rotunjire la zeci, numere pare și impare până la 100.",
+          "analogy": "Zecile sunt mănunchiuri de câte 10 bețișoare legate cu elastic; unitățile sunt bețișoarele libere."
+        },
+        {
+          "id": "g1-fara-trecere",
+          "domain": "Operații",
+          "title": "Adunări și scăderi 0–100 (fără trecere)",
+          "summary": "Adunarea și scăderea până la 100 fără trecere peste ordin (unități cu unități, zeci cu zeci).",
+          "analogy": "Adunăm separat pachetele de 10 (zecile) și separat cuburile libere (unitățile)."
+        },
+        {
+          "id": "g1-cu-trecere-20",
+          "domain": "Operații",
+          "title": "Adunări și scăderi 0–20 (cu trecere peste 10)",
+          "summary": "Trecerea peste ordin până la 20 prin completare până la 10 sau scădere până la 10.",
+          "analogy": "Umplem mai întâi cutia de 10 ouă! Pentru 8 + 5, luăm 2 din 5 ca să facem 10, apoi mai adăugăm 3."
+        },
+        {
+          "id": "g1-termen-necunoscut",
+          "domain": "Operații",
+          "title": "Aflarea termenului necunoscut (☐)",
+          "summary": "Aflarea unui număr ascuns într-o adunare sau scădere prin încercări sau metoda balanței.",
+          "analogy": "O cutie misterioasă pe o balanță: cât trebuie să punem în cutie ca să fie egalitate?"
+        },
+        {
+          "id": "g1-probleme",
+          "domain": "Operații",
+          "title": "Probleme cu 1–2 operații",
+          "summary": "Probleme scurte cu expresii ca 'cu mai mult', 'cu mai puțin', 'în total', 'au mai rămas'.",
+          "analogy": "Desenăm povestea: cine are mai multe și ce se întâmplă la fiecare pas."
+        },
+        {
+          "id": "g1-geometrie-masurari",
+          "domain": "Geometrie & Măsurări",
+          "title": "Forme, ceasul (fix / jumătate) și banii",
+          "summary": "Figuri plane, corpuri (cub, cuboid, sferă, cilindru), cm, litru, lei până la 100, ceasul.",
+          "analogy": "Ceasul cu acul mic la oră și acul mare la 12 (fix) sau la 6 (și jumătate)."
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "code": "II",
+      "name": "Clasa a II-a",
+      "age": "8-9 ani",
+      "subject": "Matematică și explorarea mediului (MEM)",
+      "maxNumber": 1000,
+      "allowedMethods": [
+        "Numere 0-1.000 (sute, zeci, unități)",
+        "Adunări și scăderi 0-1.000 cu și fără trecere peste ordin",
+        "Înmulțirea ca adunare repetată, tabla înmulțirii 0-10",
+        "Împărțirea ca scădere repetată/cuprindere, tabla împărțirii până la 100 (împărțire exactă)",
+        "Ordinea operațiilor FĂRĂ paranteze (întâi × și :, apoi + și -)",
+        "Fracții intuitive: jumătatea/doimea, sfertul/pătrimea",
+        "Metru, mm, km, kg, g, l, ml, sfert de oră, minut, bani până la 500 lei"
+      ],
+      "forbiddenMethods": [
+        "Paranteze rotunde sau pătrate (se introduc în Clasa a III-a)",
+        "Împărțire cu rest (Clasa a III-a)",
+        "Înmulțire cu numere de 2-3 cifre (Clasa a III-a)",
+        "Algebră sau ecuații cu x",
+        "Fracții cu numitori complicați sau operații cu fracții"
+      ],
+      "topics": [
+        {
+          "id": "g2-numere-adunari",
+          "domain": "Numere & Operații (0 – 1.000)",
+          "title": "Numere, adunări și scăderi până la 1.000",
+          "summary": "Formare, comparare, adunări și scăderi cu și fără trecere peste ordin până la 1.000.",
+          "analogy": "Bănci de câte 100 (sute), pachete de 10 (zeci) și monede de 1 (unități)."
+        },
+        {
+          "id": "g2-inmultire-impartire",
+          "domain": "Operații",
+          "title": "Tabla înmulțirii și tabla împărțirii",
+          "summary": "Înmulțirea ca adunare repetată (0–10) și împărțirea exactă până la 100.",
+          "analogy": "3 cutii cu câte 4 creioane = 3 × 4; împărțim 12 bomboane egal la 3 prieteni = 12 : 3."
+        },
+        {
+          "id": "g2-ordinea-fractii",
+          "domain": "Ordinea operațiilor & Fracții",
+          "title": "Ordinea operațiilor (fără paranteze) & jumătate/sfert",
+          "summary": "Întâi înmulțirile și împărțirile, apoi adunările și scăderile; jumătatea și sfertul.",
+          "analogy": "Înmulțirea și împărțirea sunt 'regii' — au mereu prioritate în față!"
+        },
+        {
+          "id": "g2-geometrie-masurari",
+          "domain": "Geometrie & Măsurări",
+          "title": "Linii, simetrie, unități de măsură și ceasul",
+          "summary": "Segmente, poligoane, axe de simetrie, con, m/mm/km, kg/g, l/ml, minut, sfert de oră.",
+          "analogy": "Axa de simetrie e linia pe care dacă îndoi foaia, cele două jumătăți se suprapun perfect."
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "code": "III",
+      "name": "Clasa a III-a",
+      "age": "9-10 ani",
+      "subject": "Matematică",
+      "maxNumber": 10000,
+      "allowedMethods": [
+        "Numere 0-10.000, rotunjire la zeci, sute, mii; cifre romane I, V, X",
+        "Adunări și scăderi până la 10.000",
+        "Înmulțirea unui număr de 2-3 cifre cu o cifră; înmulțirea cu 10, 100",
+        "Împărțirea unui număr de 2 cifre la 1 cifră (cu rest 0 sau rest diferit de 0, rest < împărțitor)",
+        "Ordinea operațiilor cu paranteze rotunde ()",
+        "Aflarea numărului necunoscut prin operații inverse / mers invers (NOT algebra with x moving terms)",
+        "Metoda figurativă (grafică) cu segmente egale pentru probleme",
+        "Metoda mersului invers pentru probleme",
+        "Fracții subunitare și echiunitare; comparare/ordonare cu același numitor",
+        "Punct, dreaptă, segment, unghi (drept, ascuțit, obtuz), perimetru",
+        "Multipli și submultipli lungime/masă/capacitate, deceniu/secol/mileniu"
+      ],
+      "forbiddenMethods": [
+        "Paranteze pătrate [] (se introduc în Clasa a IV-a)",
+        "Înmulțirea a două numere de 2 cifre (ex. 24 × 35 este Clasa a IV-a)",
+        "Împărțirea la un număr de 2 cifre (Clasa a IV-a)",
+        "Ecuații algebrice de gimnaziu (ex. 2x + 3 = 15, trecerea cu semn schimbat) — folosește metoda figurativă (segmente) sau metoda mersului invers!",
+        "Numere zecimale (cu virgulă) sau numere negative",
+        "Aria figurilor (se introduce în Clasa a IV-a)"
+      ],
+      "topics": [
+        {
+          "id": "g3-numere-romane",
+          "domain": "Numere (0 – 10.000)",
+          "title": "Numere 0–10.000, rotunjire & cifre romane (I, V, X)",
+          "summary": "Scriere, citire, comparare, rotunjire la zeci/sute/mii și cifrele romane I, V, X (1–39).",
+          "analogy": "La cifre romane, simbolul mic în stânga scade (IV = 5 - 1 = 4), iar în dreapta adună (VI = 5 + 1 = 6)."
+        },
+        {
+          "id": "g3-adunari-scaderi",
+          "domain": "Operații",
+          "title": "Adunări și scăderi până la 10.000",
+          "summary": "Calcul oral și scris în coloană (mii, sute, zeci, unități) și proba operației.",
+          "analogy": "Fiecare ordin are casa lui: Mii, Sute, Zeci, Unități — le aliniem mereu pe dreapta."
+        },
+        {
+          "id": "g3-inmultire",
+          "domain": "Operații",
+          "title": "Înmulțirea (2–3 cifre × 1 cifră; × 10, × 100)",
+          "summary": "Înmulțirea unui număr de 2–3 cifre cu o cifră și înmulțirea rapidă cu 10 și 100.",
+          "analogy": "Înmulțim pe rând unitățile, apoi zecile, apoi sutele, și ținem minte ce trece peste 10."
+        },
+        {
+          "id": "g3-impartire-rest",
+          "domain": "Operații",
+          "title": "Împărțirea 2 cifre : 1 cifră (cu și fără rest)",
+          "summary": "Împărțirea exactă și cu rest (restul este mereu mai mic decât împărțitorul!), plus proba D = Î × C + R.",
+          "analogy": "Împărțim 26 de bomboane la 4 copii: fiecare primește 6, și rămân 2 bomboane rest pe masă."
+        },
+        {
+          "id": "g3-ordinea-paranteze",
+          "domain": "Operații",
+          "title": "Ordinea operațiilor cu paranteze rotunde ()",
+          "summary": "Întâi calculele din paranteze rotunde, apoi înmulțiri/împărțiri, apoi adunări/scăderi.",
+          "analogy": "Paranteza rotundă este o 'bulă VIP': tot ce e înăuntru se rezolvă primul!"
+        },
+        {
+          "id": "g3-metoda-figurativa",
+          "domain": "Probleme",
+          "title": "Metoda figurativă (segmente) & mersul invers",
+          "summary": "Rezolvare de probleme cu plan, desenând segmente egale sau mergând invers de la rezultat.",
+          "analogy": "Dacă Matei are de 3 ori mai multe bile decât Ana, desenăm 1 segment pentru Ana și 3 segmente egale pentru Matei."
+        },
+        {
+          "id": "g3-fractii-geometrie",
+          "domain": "Fracții, Geometrie & Măsurări",
+          "title": "Fracții, unghiuri, perimetru și unități",
+          "summary": "Fracții subunitare/echiunitare, comparare cu același numitor, unghiuri, perimetru, deceniu/secol/mileniu.",
+          "analogy": "Perimetrul e lungimea gardului din jurul grădinii: adunăm toate laturile!"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "code": "IV",
+      "name": "Clasa a IV-a",
+      "age": "10-11 ani",
+      "subject": "Matematică",
+      "maxNumber": 1000000,
+      "allowedMethods": [
+        "Numere 0-1.000.000, cifre romane L, C, D, M",
+        "Adunări și scăderi până la 1.000.000",
+        "Înmulțirea numerelor cu mai multe cifre (inclusiv × 10, 100, 1.000)",
+        "Împărțirea până la 1.000.000 la 1 sau 2 cifre",
+        "Ordinea operațiilor cu paranteze rotunde () și pătrate []",
+        "Metoda figurativă, metoda comparației, metoda mersului invers",
+        "Fracții supraunitare, echivalente, adunare/scădere cu același numitor, aflarea unei fracții dintr-un număr",
+        "Drepte paralele/perpendiculare, triunghiuri, patrulatere, aria (pătrat/dreptunghi pe rețea), volum cu cuburi unitate",
+        "Transformări unități de măsură, tabele și grafice cu bare"
+      ],
+      "forbiddenMethods": [
+        "Algebră cu sisteme de ecuații (folosește metoda comparației sau metoda figurativă!)",
+        "Numere negative",
+        "Numitor comun pentru fracții cu numitori diferiți (se face în gimnaziu)",
+        "Acolade {} dacă nu sunt cerute expres (standardul programei e () și [])"
+      ],
+      "topics": [
+        {
+          "id": "g4-numere-romane",
+          "domain": "Numere (0 – 1.000.000)",
+          "title": "Numere până la 1.000.000 & cifre romane (L, C, D, M)",
+          "summary": "Clasele numerelor (unități, mii), rotunjire și cifre romane până la mii.",
+          "analogy": "Clasa miilor și clasa unităților sunt două camere cu câte 3 locuri: S, Z, U."
+        },
+        {
+          "id": "g4-operatii-paranteze",
+          "domain": "Operații",
+          "title": "Înmulțiri, împărțiri și paranteze () și []",
+          "summary": "Operații cu numere mari, împărțire la 1–2 cifre și ordinea operațiilor cu () și [].",
+          "analogy": "Întâi rezolvăm parantezele rotunde (), apoi parantezele pătrate [] devin rotunde!"
+        },
+        {
+          "id": "g4-fractii",
+          "domain": "Fracții",
+          "title": "Fracții echivalente, operații și fracție dintr-un număr",
+          "summary": "Fracții supraunitare, adunare/scădere cu același numitor, aflarea unei fracții dintr-un număr.",
+          "analogy": "3/5 din 20 înseamnă: împărțim 20 în 5 părți egale (20 : 5 = 4), apoi luăm 3 părți (4 × 3 = 12)."
+        },
+        {
+          "id": "g4-probleme-geometrie",
+          "domain": "Probleme, Geometrie & Măsurări",
+          "title": "Metoda comparației, arie, volum și transformări",
+          "summary": "Probleme prin comparație/figurativ/mers invers, aria pătrat/dreptunghi, transformări de unități.",
+          "analogy": "Aria este numărul de pătrățele de 1×1 care încap înăuntrul figurii (L × l)."
+        }
+      ]
+    }
+  ]
+}

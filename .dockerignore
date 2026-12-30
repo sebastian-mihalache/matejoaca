@@ -1,0 +1,9 @@
+.git
+.env
+data
+node_modules
+.DS_Store
+*.log
+README.md
+START.md
+DEPLOY.md
