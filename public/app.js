@@ -25,6 +25,18 @@
     audioEl: null,
     audioBlobCache: {},
     localVoices: [],
+    parentPinUnlocked: false,
+    competitions: [],
+    activeComp: null,
+    compHintIndex: 0,
+    compScanPhotoBase64: null,
+    compScanPhotoMime: "image/jpeg",
+    pendingPinTab: "parent",
+    mockExam: null,
+    mockIndex: 0,
+    mockAnswers: {},
+    mockTimerHandle: null,
+    mockSecondsLeft: 0,
   };
 
   function $(id) {
@@ -199,8 +211,17 @@
     reader.readAsDataURL(file);
   }
 
-  // ---------------- TABS ----------------
+  // ---------------- TABS & PARENT PIN GATE ----------------
   function switchTab(tabName) {
+    if ((tabName === "parent" || tabName === "admin") && state.user && state.user.hasPin && !state.parentPinUnlocked) {
+      state.pendingPinTab = tabName;
+      $("pinVerifyInput").value = "";
+      $("pinVerifyError").classList.add("hidden");
+      $("pinModal").classList.remove("hidden");
+      setTimeout(function () { $("pinVerifyInput").focus(); }, 60);
+      return;
+    }
+
     var btns = document.querySelectorAll(".tabs .tab-btn");
     for (var i = 0; i < btns.length; i++) {
       btns[i].classList.toggle("active", btns[i].getAttribute("data-tab") === tabName);
@@ -209,8 +230,83 @@
     for (var j = 0; j < panels.length; j++) {
       panels[j].classList.toggle("active", panels[j].id === "tab-" + tabName);
     }
+    if (tabName === "concurs") loadCompetitions();
     if (tabName === "recap") renderRecap();
     if (tabName === "parent") renderParentSection();
+    if (tabName === "admin") loadAdminMaterials();
+  }
+
+  // ---------------- CONFETTI & TROPHIES ----------------
+  function launchConfetti() {
+    var canvas = $("confettiCanvas");
+    if (!canvas) return;
+    canvas.classList.remove("hidden");
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    var ctx = canvas.getContext("2d");
+    var colors = ["#2563eb", "#22c55e", "#f59e0b", "#ec4899", "#8b5cf6", "#06b6d4"];
+    var pieces = [];
+    for (var i = 0; i < 85; i++) {
+      pieces.push({
+        x: Math.random() * canvas.width,
+        y: -20 - Math.random() * 140,
+        vx: (Math.random() - 0.5) * 4,
+        vy: 3 + Math.random() * 4,
+        size: 6 + Math.random() * 7,
+        rot: Math.random() * 360,
+        vr: (Math.random() - 0.5) * 10,
+        color: colors[i % colors.length],
+      });
+    }
+    var frames = 0;
+    function tick() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (var j = 0; j < pieces.length; j++) {
+        var p = pieces[j];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += p.vr;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate((p.rot * Math.PI) / 180);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+        ctx.restore();
+      }
+      frames += 1;
+      if (frames < 110) {
+        requestAnimationFrame(tick);
+      } else {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        canvas.classList.add("hidden");
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+
+  function computeBadges(prof) {
+    if (!prof) return [];
+    var badges = [];
+    var stars = prof.stars || 0;
+    var streak = prof.streak || 0;
+    var sessions = prof.sessionsCompleted || 0;
+    var comps = prof.competitionsSolved || 0;
+    if (stars >= 1) badges.push("🌟 Primii pași");
+    if (streak >= 5) badges.push("🔥 Serie 5+");
+    if (sessions >= 1) badges.push("🏆 Campion Sesiune (" + sessions + ")");
+    if (comps >= 1) badges.push("🧠 Explorator Concurs (" + comps + ")");
+    if (stars >= 25) badges.push("👑 25 Steluțe");
+    if (stars >= 50) badges.push("🚀 Maestru 50+");
+    return badges;
+  }
+
+  function renderBadges() {
+    var shelf = $("badgesShelf");
+    if (!shelf) return;
+    var badges = computeBadges(activeProfile());
+    shelf.innerHTML = badges
+      .map(function (b) { return '<span class="trophy-pill">' + escapeHtml(b) + "</span>"; })
+      .join("");
   }
 
   // ---------------- PROFILES & HEADER ----------------
@@ -237,6 +333,7 @@
     $("sessionCount").textContent = state.sessionDone + " / " + state.sessionTarget;
     var pct = Math.min(100, Math.round((state.sessionDone / state.sessionTarget) * 100));
     $("sessionBar").style.width = pct + "%";
+    renderBadges();
   }
 
   // ---------------- TOPICS & EXERCISES ----------------
@@ -364,9 +461,10 @@
     }
 
     if (vis.type === "ten_frame_sub") {
+      var tenTarget = vis.targetTen || 10;
       box.innerHTML =
-        '<div style="font-weight:700;font-size:16px">Pasul 1 (coborâm la 10): ' +
-        vis.a + " - " + vis.toTen + " = 10 &nbsp;→&nbsp; Pasul 2 (scădem restul): 10 - " + vis.rest + " = ?</div>";
+        '<div style="font-weight:700;font-size:16px">Pasul 1 (coborâm la ' + tenTarget + "): " +
+        vis.a + " - " + vis.toTen + " = " + tenTarget + " &nbsp;→&nbsp; Pasul 2 (scădem restul): " + tenTarget + " - " + vis.rest + " = ?</div>";
       return;
     }
 
@@ -526,15 +624,26 @@
     var fb = $("feedbackBox");
     fb.classList.remove("hidden", "ok", "err");
 
+    var sessionJustFinished = false;
     if (isCorrect) {
       if (clickedBtn) clickedBtn.classList.add("correct");
       fb.classList.add("ok");
-      fb.innerHTML = "🎉 Bravo! Răspuns corect! " + escapeHtml(ex.explanation) +
-        ' <button type="button" class="btn btn-primary btn-sm" style="margin-left:10px" id="quickNextBtn">Următorul →</button>';
+      state.sessionDone += 1;
+      if (state.sessionDone >= state.sessionTarget) {
+        sessionJustFinished = true;
+        state.sessionDone = 0;
+        launchConfetti();
+        fb.innerHTML = "🏆 FELICITĂRI! Ai terminat toată sesiunea de 6 exerciții! " + escapeHtml(ex.explanation) +
+          ' <button type="button" class="btn btn-primary btn-sm" style="margin-left:10px" id="quickNextBtn">Sesiune nouă →</button>';
+        speakRo("Felicitări! Ai terminat toată sesiunea! Ești un campion!");
+      } else {
+        if ((p.streak || 0) + 1 === 5) launchConfetti();
+        fb.innerHTML = "🎉 Bravo! Răspuns corect! " + escapeHtml(ex.explanation) +
+          ' <button type="button" class="btn btn-primary btn-sm" style="margin-left:10px" id="quickNextBtn">Următorul →</button>';
+        speakRo("Bravo! Răspuns corect!");
+      }
       var qn = $("quickNextBtn");
       if (qn) qn.onclick = function () { loadNextExercise(); };
-      state.sessionDone += 1;
-      speakRo("Bravo! Răspuns corect!");
     } else {
       if (clickedBtn) clickedBtn.classList.add("wrong");
       fb.classList.add("err");
@@ -549,6 +658,7 @@
         profileId: p.id,
         topicId: ex.topicId,
         correct: isCorrect,
+        sessionCompleted: sessionJustFinished,
         prompt: ex.prompt,
         expected: ex.answer,
         given: given,
@@ -717,6 +827,504 @@
       });
   }
 
+  // ---------------- MOD CONCURS (GMJ / LUMINAMATH / SCANNER) ----------------
+  function loadCompetitions() {
+    var p = activeProfile();
+    var filterVal = $("compFilterGrade").value;
+    var gradeQuery = "";
+    if (filterVal === "mine" && p) {
+      gradeQuery = "?grade=" + encodeURIComponent(p.grade);
+    } else if (filterVal !== "all" && filterVal !== "mine") {
+      gradeQuery = "?grade=" + encodeURIComponent(filterVal);
+    }
+    if (p) $("compScanGrade").value = String(p.grade);
+
+    fetch("/api/competitions" + gradeQuery)
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        state.competitions = (data && data.items) || [];
+        renderCompetitionsList();
+        if (state.competitions.length > 0) {
+          var stillExists = false;
+          if (state.activeComp) {
+            for (var i = 0; i < state.competitions.length; i++) {
+              if (state.competitions[i].id === state.activeComp.id) stillExists = true;
+            }
+          }
+          if (!stillExists) selectCompetition(state.competitions[0]);
+        } else {
+          state.activeComp = null;
+          $("compPlayerCard").classList.add("hidden");
+        }
+      });
+  }
+
+  function renderCompetitionsList() {
+    var grid = $("compListGrid");
+    grid.innerHTML = "";
+    $("compCountLabel").textContent = state.competitions.length + " probleme disponibile";
+
+    if (!state.competitions.length) {
+      grid.innerHTML = '<div class="muted small">Nu există încă probleme pentru această clasă — apasă «📷 Scanează poză din concurs» sau alege «Toate clasele»!</div>';
+      return;
+    }
+
+    for (var i = 0; i < state.competitions.length; i++) {
+      (function (it) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "topic-chip" + (state.activeComp && state.activeComp.id === it.id ? " active" : "");
+        var visIcon = it.visibility === "shared" ? "🌐" : "🔒";
+        btn.innerHTML =
+          '<div class="topic-domain">' + visIcon + " " + escapeHtml(it.source) + " • Clasa " + it.grade + "</div>" +
+          '<div class="topic-title">' + escapeHtml(it.title) + "</div>" +
+          '<div class="topic-stats">de ' + escapeHtml(it.ownerName || "MateJoacă") + "</div>";
+        btn.onclick = function () { selectCompetition(it); };
+        grid.appendChild(btn);
+      })(state.competitions[i]);
+    }
+  }
+
+  function selectCompetition(item) {
+    state.activeComp = item;
+    state.compHintIndex = 0;
+    renderCompetitionsList();
+
+    $("compPlayerCard").classList.remove("hidden");
+    $("compSourceBadge").textContent = item.source + " • Clasa " + item.grade;
+    $("compVisBadge").textContent = item.visibility === "shared" ? "🌐 Comunitate (original)" : "🔒 Privat (familia ta)";
+    $("compDeleteBtn").classList.toggle("hidden", !item.canDelete);
+    $("compTitle").textContent = item.title;
+    $("compPrompt").textContent = item.prompt;
+    $("compTrapBox").classList.add("hidden");
+    $("compTrapBox").textContent = "🔍 Capcana de atenție: " + (item.trapWarning || "");
+    $("compFeedbackBox").className = "feedback-box hidden";
+    $("compHintBox").classList.add("hidden");
+    $("compParentTipBox").classList.add("hidden");
+
+    var box = $("compChoicesBox");
+    box.innerHTML = "";
+    var choices = item.choices || [];
+    for (var i = 0; i < choices.length; i++) {
+      (function (ch) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "choice-btn";
+        btn.textContent = ch;
+        btn.onclick = function () { checkCompetitionAnswer(ch, btn); };
+        box.appendChild(btn);
+      })(choices[i]);
+    }
+  }
+
+  function checkCompetitionAnswer(given, btn) {
+    var item = state.activeComp;
+    var p = activeProfile();
+    if (!item || !p) return;
+
+    var ok = normalizeAns(given) === normalizeAns(item.answer);
+    var fb = $("compFeedbackBox");
+    fb.classList.remove("hidden", "ok", "err");
+
+    if (ok) {
+      if (btn) btn.classList.add("correct");
+      fb.classList.add("ok");
+      fb.textContent = "🏆 Excelent! Ai trecut testul de concurs! " + item.explanation;
+      launchConfetti();
+      speakRo("Excelent! Ai rezolvat problema de concurs!");
+    } else {
+      if (btn) btn.classList.add("wrong");
+      fb.classList.add("err");
+      fb.textContent = "💛 Atenție la capcană! Apasă pe «🔍 Capcana de atenție» sau «💡 Indiciu» și mai încearcă!";
+      speakRo("Atenție la capcană! Încearcă un indiciu!");
+    }
+
+    fetch("/api/attempt", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        profileId: p.id,
+        topicId: "concurs-g" + item.grade,
+        correct: ok,
+        isCompetition: true,
+        prompt: "[Concurs] " + item.title + ": " + item.prompt,
+        expected: item.answer,
+        given: given,
+      }),
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (res && res.profile) {
+          for (var i = 0; i < state.profiles.length; i++) {
+            if (state.profiles[i].id === res.profile.id) state.profiles[i] = res.profile;
+          }
+          updateStatsUI();
+        }
+      });
+  }
+
+  // ---------------- SIMULARE TEST / CONCURS ----------------
+  function setConcursSubMode(mode) {
+    var isExam = mode === "exam";
+    $("compModeTrainBtn").className = "btn btn-sm " + (isExam ? "btn-soft" : "btn-primary");
+    $("compModeExamBtn").className = "btn btn-sm " + (isExam ? "btn-primary" : "btn-soft");
+    $("mockExamPanel").classList.toggle("hidden", !isExam);
+    $("compTrainControls").classList.toggle("hidden", isExam);
+    if (isExam) {
+      $("compPlayerCard").classList.add("hidden");
+    } else if (state.activeComp) {
+      $("compPlayerCard").classList.remove("hidden");
+    }
+  }
+
+  function stopMockTimer() {
+    if (state.mockTimerHandle) {
+      clearInterval(state.mockTimerHandle);
+      state.mockTimerHandle = null;
+    }
+  }
+
+  function formatMmSs(sec) {
+    var m = Math.floor(sec / 60);
+    var s = sec % 60;
+    return (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
+  }
+
+  function startMockExam(opts) {
+    var p = activeProfile();
+    var grade = opts && opts.grade !== undefined ? opts.grade : (p ? p.grade : 3);
+    var count = opts && opts.count ? opts.count : Number($("mockCountSelect").value || 5);
+    var source = opts && opts.source ? opts.source : $("mockSourceSelect").value;
+    var materialId = opts && opts.materialId ? opts.materialId : "";
+    var minutes = opts && opts.minutes !== undefined ? opts.minutes : Number($("mockTimerSelect").value || 0);
+
+    fetch("/api/competitions/mock-test", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        grade: grade,
+        count: count,
+        source: source,
+        materialId: materialId,
+        theme: p ? p.theme : "general",
+      }),
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (exam) {
+        if (!exam || !exam.questions || !exam.questions.length) {
+          alert("Nu s-au putut genera întrebări pentru simulare.");
+          return;
+        }
+        state.mockExam = exam;
+        state.mockIndex = 0;
+        state.mockAnswers = {};
+        $("mockExamSetup").classList.add("hidden");
+        $("mockExamResult").classList.add("hidden");
+        $("mockExamRunner").classList.remove("hidden");
+
+        stopMockTimer();
+        if (minutes > 0) {
+          state.mockSecondsLeft = minutes * 60;
+          $("mockTimerBadge").classList.remove("hidden");
+          $("mockTimerBadge").textContent = "⏱️ " + formatMmSs(state.mockSecondsLeft);
+          state.mockTimerHandle = setInterval(function () {
+            state.mockSecondsLeft -= 1;
+            $("mockTimerBadge").textContent = "⏱️ " + formatMmSs(Math.max(0, state.mockSecondsLeft));
+            if (state.mockSecondsLeft <= 0) {
+              finishMockExam();
+            }
+          }, 1000);
+        } else {
+          $("mockTimerBadge").classList.add("hidden");
+        }
+
+        renderMockQuestion();
+      });
+  }
+
+  function renderMockQuestion() {
+    var exam = state.mockExam;
+    if (!exam) return;
+    var q = exam.questions[state.mockIndex];
+    $("mockProgressBadge").textContent = "Întrebarea " + (state.mockIndex + 1) + " / " + exam.questions.length;
+    $("mockSourceTag").textContent = q.source || "Concurs";
+    $("mockQTitle").textContent = q.title || "";
+    $("mockQPrompt").textContent = q.prompt;
+
+    var dots = $("mockNavDots");
+    dots.innerHTML = "";
+    for (var i = 0; i < exam.questions.length; i++) {
+      (function (idx) {
+        var b = document.createElement("button");
+        b.type = "button";
+        var cls = "mock-dot";
+        if (idx === state.mockIndex) cls += " current";
+        else if (state.mockAnswers[idx] !== undefined) cls += " answered";
+        b.className = cls;
+        b.textContent = String(idx + 1);
+        b.onclick = function () {
+          state.mockIndex = idx;
+          renderMockQuestion();
+        };
+        dots.appendChild(b);
+      })(i);
+    }
+
+    var box = $("mockChoicesBox");
+    box.innerHTML = "";
+    var chosen = state.mockAnswers[state.mockIndex];
+    var choices = q.choices || [];
+    for (var j = 0; j < choices.length; j++) {
+      (function (ch) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "choice-btn" + (chosen === ch ? " correct" : "");
+        btn.textContent = ch;
+        btn.onclick = function () {
+          state.mockAnswers[state.mockIndex] = ch;
+          renderMockQuestion();
+        };
+        box.appendChild(btn);
+      })(choices[j]);
+    }
+
+    $("mockPrevBtn").disabled = state.mockIndex === 0;
+    $("mockNextBtn").disabled = state.mockIndex >= exam.questions.length - 1;
+  }
+
+  function finishMockExam() {
+    stopMockTimer();
+    var exam = state.mockExam;
+    if (!exam) return;
+    $("mockExamRunner").classList.add("hidden");
+
+    var correctCount = 0;
+    var rowsHtml = "";
+    for (var i = 0; i < exam.questions.length; i++) {
+      var q = exam.questions[i];
+      var given = state.mockAnswers[i] || "(fără răspuns)";
+      var ok = normalizeAns(given) === normalizeAns(q.answer);
+      if (ok) correctCount += 1;
+      rowsHtml +=
+        '<div class="mistake-item" style="background:' + (ok ? "#f0fdf4" : "#fef2f2") + '">' +
+        "<div><strong>" + (i + 1) + ". " + escapeHtml(q.prompt) + "</strong>" +
+        '<div class="small">Răspunsul tău: <strong>' + escapeHtml(given) + "</strong> • Corect: <strong>" + escapeHtml(q.answer) + "</strong></div>" +
+        '<div class="small muted">' + escapeHtml(q.explanation) + "</div></div></div>";
+    }
+
+    var score = Math.round((correctCount / exam.questions.length) * 100);
+    if (score >= 70) {
+      launchConfetti();
+      speakRo("Felicitări! Ai obținut " + score + " de puncte din 100!");
+    } else {
+      speakRo("Ai terminat simularea cu " + score + " de puncte! Hai să vedem ce putem învăța din greșeli!");
+    }
+
+    var resBox = $("mockExamResult");
+    resBox.classList.remove("hidden");
+    resBox.innerHTML =
+      '<div class="card" style="background:#f8fafc">' +
+      '<div class="card-header-row"><div><h3 style="margin:0">📊 Rezultat Simulare: ' + score + " / 100 puncte (" + correctCount + "/" + exam.questions.length + " corecte)</h3>" +
+      '<p class="muted small">' + escapeHtml(exam.gradeName) + "</p></div>" +
+      '<div class="exercise-actions">' +
+      '<button id="printMockExamBtn" type="button" class="btn btn-soft btn-sm">🖨️ Printează testul</button>' +
+      '<button id="newMockExamBtn" type="button" class="btn btn-primary btn-sm">🔄 Simulare nouă</button>' +
+      "</div></div>" +
+      '<div class="mistakes-list">' + rowsHtml + "</div></div>";
+
+    $("newMockExamBtn").onclick = function () {
+      resBox.classList.add("hidden");
+      $("mockExamSetup").classList.remove("hidden");
+    };
+    $("printMockExamBtn").onclick = function () {
+      var p = activeProfile();
+      openPrintableWorksheet(
+        {
+          gradeName: "Simulare Concurs — " + exam.gradeName,
+          items: exam.questions.map(function (q, idx) {
+            return {
+              number: idx + 1,
+              topicTitle: q.source,
+              prompt: q.prompt + (q.choices && q.choices.length ? "  [Variante: " + q.choices.join(" | ") + "]" : ""),
+              answer: q.answer,
+              explanation: q.explanation,
+            };
+          }),
+        },
+        p ? p.name : ""
+      );
+    };
+  }
+
+  // ---------------- ZONA ADMINISTRATOR (MATERIALE + CITIRE AI) ----------------
+  function loadAdminMaterials() {
+    if (!state.user || !state.user.isAdmin) return;
+    fetch("/api/admin/materials")
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (data.error) return;
+        var st = data.stats || {};
+        var bg = st.byGrade || {};
+        $("adminStatsGrid").innerHTML =
+          '<div class="report-stat"><strong>' + (st.totalMaterials || 0) + '</strong><span>Materiale citite</span></div>' +
+          '<div class="report-stat"><strong>' + (st.totalCompetitions || 0) + '</strong><span>Probleme Concurs</span></div>' +
+          '<div class="report-stat"><strong>' + (st.totalUsers || 0) + '</strong><span>Conturi Părinte</span></div>' +
+          '<div class="report-stat"><strong>' +
+          "0:" + (bg[0] || 0) + " I:" + (bg[1] || 0) + " II:" + (bg[2] || 0) + " III:" + (bg[3] || 0) + " IV:" + (bg[4] || 0) +
+          '</strong><span>Probleme pe clase</span></div>';
+
+        var list = $("adminMaterialsList");
+        list.innerHTML = "";
+        var mats = data.materials || [];
+        if (!mats.length) {
+          list.innerHTML = '<div class="muted small">Nu ai încărcat încă niciun material. Alege PDF-uri, poze sau fișiere text mai sus și lasă AI-ul să le citească!</div>';
+          return;
+        }
+
+        for (var i = 0; i < mats.length; i++) {
+          (function (mat) {
+            var card = document.createElement("div");
+            card.className = "material-card";
+            var conceptsHtml = (mat.keyConcepts || [])
+              .map(function (c) { return '<span class="concept-pill">' + escapeHtml(c) + "</span>"; })
+              .join("");
+
+            card.innerHTML =
+              '<div class="card-header-row"><div><strong>📄 ' + escapeHtml(mat.title) + '</strong>' +
+              ' <span class="badge">Clasa ' + mat.detectedGrade + '</span>' +
+              ' <span class="badge" style="margin-left:4px">' + escapeHtml(mat.source) + "</span>" +
+              '<div class="small muted">Fișier: ' + escapeHtml(mat.fileName) + " • " + (mat.problemsGenerated || 0) + " probleme generate • " + (mat.visibility === "shared" ? "🌐 Public" : "🔒 Privat") + "</div></div>" +
+              '<div class="exercise-actions" id="mat-act-' + mat.id + '"></div></div>' +
+              '<p class="small" style="margin:8px 0 4px">' + escapeHtml(mat.summary) + "</p>" +
+              "<div>" + conceptsHtml + "</div>";
+
+            list.appendChild(card);
+
+            var act = $("mat-act-" + mat.id);
+            var genBtn = document.createElement("button");
+            genBtn.type = "button";
+            genBtn.className = "btn btn-soft btn-sm";
+            genBtn.textContent = "✨ +3 probleme noi";
+            genBtn.onclick = function () {
+              genBtn.disabled = true;
+              genBtn.textContent = "⏳ Generez...";
+              fetch("/api/admin/materials/" + encodeURIComponent(mat.id) + "/generate", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ count: 3 }),
+              })
+                .then(function (r) { return r.json(); })
+                .then(function (res) {
+                  genBtn.disabled = false;
+                  genBtn.textContent = "✨ +3 probleme noi";
+                  if (res.error) alert(res.error);
+                  else loadAdminMaterials();
+                });
+            };
+            act.appendChild(genBtn);
+
+            var examBtn = document.createElement("button");
+            examBtn.type = "button";
+            examBtn.className = "btn btn-outline btn-sm";
+            examBtn.textContent = "⏱️ Test din material";
+            examBtn.onclick = function () {
+              switchTab("concurs");
+              setConcursSubMode("exam");
+              startMockExam({ grade: mat.detectedGrade, count: 5, materialId: mat.id, minutes: 15 });
+            };
+            act.appendChild(examBtn);
+
+            var delBtn = document.createElement("button");
+            delBtn.type = "button";
+            delBtn.className = "btn btn-ghost btn-sm";
+            delBtn.textContent = "🗑️";
+            delBtn.onclick = function () {
+              if (!confirm("Ștergi materialul «" + mat.title + "»?")) return;
+              var alsoProbs = confirm("Vrei să ștergi și problemele generate din acest material? (OK = Da, Cancel = Păstrează problemele)");
+              fetch("/api/admin/materials/" + encodeURIComponent(mat.id) + "?deleteProblems=" + (alsoProbs ? "true" : "false"), {
+                method: "DELETE",
+              }).then(function () { loadAdminMaterials(); });
+            };
+            act.appendChild(delBtn);
+          })(mats[i]);
+        }
+      });
+  }
+
+  function readFileForAdminUpload(file, cb) {
+    var name = file.name || "material";
+    var mime = file.type || "";
+    if (!mime) {
+      if (/\.pdf$/i.test(name)) mime = "application/pdf";
+      else if (/\.docx$/i.test(name)) mime = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+      else if (/\.(txt|md)$/i.test(name)) mime = "text/plain";
+    }
+    if (mime.indexOf("image/") === 0) {
+      compressImageFile(file, function (dataUrl, outMime) {
+        cb({ fileName: name, mimeType: outMime, fileBase64: dataUrl, textContent: "" });
+      });
+      return;
+    }
+    if (mime === "text/plain" || /\.(txt|md)$/i.test(name)) {
+      var tr = new FileReader();
+      tr.onload = function (ev) {
+        cb({ fileName: name, mimeType: "text/plain", fileBase64: null, textContent: String(ev.target.result || "") });
+      };
+      tr.readAsText(file);
+      return;
+    }
+    var dr = new FileReader();
+    dr.onload = function (ev) {
+      cb({ fileName: name, mimeType: mime || "application/pdf", fileBase64: ev.target.result, textContent: "" });
+    };
+    dr.readAsDataURL(file);
+  }
+
+  // ---------------- PRINTABLE WORKSHEET ----------------
+  function openPrintableWorksheet(ws, kidName) {
+    var win = window.open("", "_blank");
+    if (!win) {
+      alert("Te rog permite ferestrele pop-up pentru a printa fișa!");
+      return;
+    }
+    var today = new Date().toLocaleDateString("ro-RO");
+    var html =
+      '<!DOCTYPE html><html lang="ro"><head><meta charset="UTF-8"><title>Fișă de lucru — ' +
+      escapeHtml(ws.gradeName) +
+      '</title><style>' +
+      'body{font-family:Arial,Helvetica,sans-serif;color:#111;margin:24px;line-height:1.5}' +
+      '.hdr{display:flex;justify-content:space-between;border-bottom:2px solid #2563eb;padding-bottom:10px;margin-bottom:18px}' +
+      '.ex{margin-bottom:20px;page-break-inside:avoid}' +
+      '.ex-title{font-weight:bold;font-size:15px}' +
+      '.ex-topic{font-size:11px;color:#555;margin-left:6px}' +
+      '.grid-box{height:68px;margin-top:8px;border:1px solid #cbd5e1;background-image:linear-gradient(to right,#e2e8f0 1px,transparent 1px),linear-gradient(to bottom,#e2e8f0 1px,transparent 1px);background-size:18px 18px}' +
+      '.barem{page-break-before:always;border-top:2px dashed #64748b;padding-top:16px}' +
+      '@media print{.no-print{display:none}}' +
+      '</style></head><body>' +
+      '<div class="no-print" style="margin-bottom:14px"><button onclick="window.print()" style="padding:10px 18px;font-size:15px;font-weight:bold;background:#2563eb;color:#fff;border:none;border-radius:8px;cursor:pointer">🖨️ Printează / Salvează ca PDF</button></div>' +
+      '<div class="hdr"><div><h2 style="margin:0">Fișă de lucru — Matematică</h2><div>' + escapeHtml(ws.gradeName) + ' • MateJoacă</div></div>' +
+      '<div style="text-align:right"><div>Elev: <strong>' + escapeHtml(kidName || "________________") + '</strong></div><div>Data: ' + today + '</div></div></div>';
+
+    for (var i = 0; i < ws.items.length; i++) {
+      var it = ws.items[i];
+      html +=
+        '<div class="ex"><div class="ex-title">' + it.number + ". " + escapeHtml(it.prompt) +
+        '<span class="ex-topic">(' + escapeHtml(it.topicTitle) + ")</span></div>" +
+        '<div class="grid-box"></div></div>';
+    }
+
+    html += '<div class="barem"><h3>👨‍👩‍👧‍👦 Barem &amp; Rezolvări pentru Părinte</h3><ol>';
+    for (var j = 0; j < ws.items.length; j++) {
+      var ans = ws.items[j];
+      html += "<li><strong>Răspuns: " + escapeHtml(ans.answer) + "</strong> — " + escapeHtml(ans.explanation) + "</li>";
+    }
+    html += "</ol></div></body></html>";
+
+    win.document.open();
+    win.document.write(html);
+    win.document.close();
+  }
+
   // ---------------- RECAP ----------------
   function renderRecap() {
     var p = activeProfile();
@@ -801,7 +1409,15 @@
 
     if (state.user) {
       $("loggedInUserLabel").textContent = (state.user.displayName || state.user.username) + " (@" + state.user.username + ")";
+      var hasPin = Boolean(state.user.hasPin);
+      $("pinClearBtn").classList.toggle("hidden", !hasPin);
+      $("pinLockNowBtn").classList.toggle("hidden", !hasPin);
+      $("pinStatusText").textContent = hasPin
+        ? "🔒 PIN părinte activ (copiii nu pot intra în Mod Părinte fără codul de 4 cifre)."
+        : "🔓 Fără PIN setat — poți pune un cod de 4 cifre ca să blochezi Mod Părinte.";
     }
+
+    renderParentReportAndWorksheetTopics();
 
     if (state.status) {
       var urls = state.status.lanUrls || [];
@@ -818,6 +1434,43 @@
     $("voiceNoteText").textContent = state.status && state.status.geminiConfigured
       ? "✅ Gemini TTS este activ! Frazele repetate se salvează automat în cache local."
       : "ℹ️ Pentru vocea naturală Google Gemini, adaugă GEMINI_API_KEY în .env (între timp se folosește vocea locală).";
+  }
+
+  function renderParentReportAndWorksheetTopics() {
+    var p = activeProfile();
+    var box = $("parentReportSummary");
+    if (!p || !box) return;
+
+    var totalDone = 0;
+    var totalCorrect = 0;
+    var m = p.mastery || {};
+    var keys = Object.keys(m);
+    for (var i = 0; i < keys.length; i++) {
+      totalDone += m[keys[i]].total || 0;
+      totalCorrect += m[keys[i]].correct || 0;
+    }
+    var acc = totalDone > 0 ? Math.round((totalCorrect / totalDone) * 100) : 0;
+    var badgesCount = computeBadges(p).length;
+
+    box.innerHTML =
+      '<div class="report-stat"><strong>' + totalDone + '</strong><span>Exerciții lucrate</span></div>' +
+      '<div class="report-stat"><strong>' + acc + '%</strong><span>Acuratețe</span></div>' +
+      '<div class="report-stat"><strong>' + (p.stars || 0) + ' ⭐</strong><span>Steluțe</span></div>' +
+      '<div class="report-stat"><strong>' + badgesCount + ' 🏆</strong><span>Trofee</span></div>';
+
+    var wsSel = $("wsTopicSelect");
+    var gradeObj = getGradeObj(p.grade);
+    wsSel.innerHTML =
+      '<option value="weak">🎯 Capitolele cu greșeli / mai slabe</option>' +
+      '<option value="all">📚 Mix din toată programa (' + (gradeObj ? gradeObj.name : "") + ")</option>";
+    if (gradeObj) {
+      for (var t = 0; t < gradeObj.topics.length; t++) {
+        var opt = document.createElement("option");
+        opt.value = gradeObj.topics[t].id;
+        opt.textContent = "• " + gradeObj.topics[t].title;
+        wsSel.appendChild(opt);
+      }
+    }
   }
 
   function renderGuardrails(gradeId) {
@@ -911,6 +1564,8 @@
       updateStatsUI();
       renderTopics();
       loadNextExercise();
+      renderParentReportAndWorksheetTopics();
+      if ($("tab-concurs").classList.contains("active")) loadCompetitions();
       $("tutorChatLog").innerHTML = "";
       var p = activeProfile();
       addChatBubble("bot", "Salut, " + (p ? p.name : "") + "! 🦊 Sunt MateJoacă. Cu ce exercițiu de matematică vrei să te ajut azi?");
@@ -991,6 +1646,360 @@
     $("importDataInput").onchange = function () {
       importBackupFile(this.files && this.files[0], $("exportStatusText"), false);
       this.value = "";
+    };
+
+    // Parent PIN modal & settings
+    $("pinCancelBtn").onclick = function () {
+      $("pinModal").classList.add("hidden");
+    };
+
+    $("pinVerifyForm").onsubmit = function (e) {
+      e.preventDefault();
+      var pin = $("pinVerifyInput").value.trim();
+      fetch("/api/auth/verify-pin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pin: pin }),
+      })
+        .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+        .then(function (res) {
+          if (!res.ok) {
+            $("pinVerifyError").textContent = "⚠️ " + (res.data.error || "PIN incorect");
+            $("pinVerifyError").classList.remove("hidden");
+            return;
+          }
+          state.parentPinUnlocked = true;
+          $("pinModal").classList.add("hidden");
+          switchTab(state.pendingPinTab || "parent");
+        });
+    };
+
+    $("pinSetForm").onsubmit = function (e) {
+      e.preventDefault();
+      var pin = $("pinSetInput").value.trim();
+      fetch("/api/auth/pin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pin: pin }),
+      })
+        .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+        .then(function (res) {
+          if (!res.ok) {
+            $("pinStatusText").textContent = "⚠️ " + (res.data.error || "Eroare PIN");
+            return;
+          }
+          state.user.hasPin = Boolean(res.data.hasPin);
+          state.parentPinUnlocked = true;
+          $("pinSetInput").value = "";
+          renderParentSection();
+        });
+    };
+
+    $("pinClearBtn").onclick = function () {
+      fetch("/api/auth/pin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pin: "" }),
+      })
+        .then(function (r) { return r.json(); })
+        .then(function () {
+          state.user.hasPin = false;
+          state.parentPinUnlocked = false;
+          renderParentSection();
+        });
+    };
+
+    $("pinLockNowBtn").onclick = function () {
+      state.parentPinUnlocked = false;
+      switchTab("practice");
+    };
+
+    // Printable worksheet generator
+    $("generateWorksheetBtn").onclick = function () {
+      var p = activeProfile();
+      if (!p) return;
+      var topic = $("wsTopicSelect").value;
+      var count = $("wsCountSelect").value;
+      var url =
+        "/api/worksheet?grade=" + encodeURIComponent(p.grade) +
+        "&topic=" + encodeURIComponent(topic) +
+        "&count=" + encodeURIComponent(count) +
+        "&theme=" + encodeURIComponent(p.theme || "general") +
+        "&profileId=" + encodeURIComponent(p.id);
+      fetch(url)
+        .then(function (r) { return r.json(); })
+        .then(function (ws) {
+          if (ws && ws.items) openPrintableWorksheet(ws, p.name);
+        });
+    };
+
+    // Competitions tab & Simulare Test bindings
+    $("compModeTrainBtn").onclick = function () { setConcursSubMode("train"); };
+    $("compModeExamBtn").onclick = function () { setConcursSubMode("exam"); };
+    $("startMockExamBtn").onclick = function () { startMockExam(); };
+    $("mockPrevBtn").onclick = function () {
+      if (state.mockIndex > 0) { state.mockIndex -= 1; renderMockQuestion(); }
+    };
+    $("mockNextBtn").onclick = function () {
+      if (state.mockExam && state.mockIndex < state.mockExam.questions.length - 1) {
+        state.mockIndex += 1;
+        renderMockQuestion();
+      }
+    };
+    $("mockSpeakBtn").onclick = function () {
+      if (state.mockExam) {
+        var q = state.mockExam.questions[state.mockIndex];
+        if (q) speakRo(q.prompt, $("mockSpeakBtn"));
+      }
+    };
+    $("mockAbortBtn").onclick = function () {
+      stopMockTimer();
+      $("mockExamRunner").classList.add("hidden");
+      $("mockExamSetup").classList.remove("hidden");
+    };
+    $("mockSubmitBtn").onclick = function () {
+      finishMockExam();
+    };
+
+    // Admin tab bindings
+    $("refreshAdminBtn").onclick = loadAdminMaterials;
+    $("adminFilesInput").onchange = function () {
+      var files = this.files || [];
+      if (!files.length) {
+        $("adminSelectedFiles").textContent = "";
+        return;
+      }
+      var names = [];
+      for (var i = 0; i < files.length; i++) names.push(files[i].name);
+      $("adminSelectedFiles").textContent = "📎 Selectate (" + files.length + "): " + names.join(", ");
+    };
+
+    $("adminUploadBtn").onclick = function () {
+      var files = $("adminFilesInput").files || [];
+      var pasted = $("adminTextNotes").value.trim();
+      if (!files.length && !pasted) {
+        alert("Alege cel puțin un fișier (PDF, poză, DOCX, TXT) sau lipește text!");
+        return;
+      }
+      var logEl = $("adminUploadLog");
+      logEl.classList.remove("hidden");
+      logEl.textContent = "⏳ Pornesc procesarea materialelor cu Gemini AI...\n";
+
+      var btn = $("adminUploadBtn");
+      btn.disabled = true;
+      btn.textContent = "⏳ Procesez...";
+
+      var queue = [];
+      if (files.length > 0) {
+        for (var i = 0; i < files.length; i++) queue.push({ file: files[i] });
+      } else {
+        queue.push({ textOnly: pasted });
+      }
+
+      var idx = 0;
+      function processNext() {
+        if (idx >= queue.length) {
+          btn.disabled = false;
+          btn.textContent = "✨ Încarcă, Citește cu AI & Generează Probleme";
+          $("adminFilesInput").value = "";
+          $("adminSelectedFiles").textContent = "";
+          $("adminTextNotes").value = "";
+          logEl.textContent += "\n🎉 Gata! Toate materialele au fost procesate și salvate în Pregătire Concursuri.";
+          loadAdminMaterials();
+          return;
+        }
+        var current = queue[idx];
+        var stepNum = (idx + 1) + "/" + queue.length;
+        idx += 1;
+
+        function sendPayload(fileData) {
+          logEl.textContent += "\n[" + stepNum + "] Citesc «" + fileData.fileName + "»...";
+          logEl.scrollTop = logEl.scrollHeight;
+          fetch("/api/admin/materials/upload", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              fileName: fileData.fileName,
+              mimeType: fileData.mimeType,
+              fileBase64: fileData.fileBase64,
+              textContent: fileData.textContent || pasted,
+              gradeMode: $("adminGradeMode").value,
+              source: $("adminSourceSelect").value,
+              visibility: $("adminVisSelect").value,
+              problemCount: Number($("adminCountSelect").value || 5),
+            }),
+          })
+            .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+            .then(function (res) {
+              if (!res.ok || res.data.error) {
+                logEl.textContent += " ❌ Eroare: " + (res.data.error || "Eșec");
+              } else {
+                var m = res.data.material;
+                logEl.textContent += " ✅ Clasa " + m.detectedGrade + " • «" + m.title + "» • +" + res.data.addedCount + " probleme!";
+              }
+              logEl.scrollTop = logEl.scrollHeight;
+              processNext();
+            })
+            .catch(function (err) {
+              logEl.textContent += " ❌ Eroare rețea: " + err.message;
+              processNext();
+            });
+        }
+
+        if (current.file) {
+          readFileForAdminUpload(current.file, sendPayload);
+        } else {
+          sendPayload({ fileName: "notite-admin.txt", mimeType: "text/plain", fileBase64: null, textContent: current.textOnly });
+        }
+      }
+
+      processNext();
+    };
+
+    $("toggleScanBoxBtn").onclick = function () {
+      $("compScanWrap").classList.toggle("hidden");
+    };
+
+    $("compFilterGrade").onchange = loadCompetitions;
+
+    $("compScanPhotoInput").onchange = function () {
+      if (!this.files || !this.files[0]) return;
+      compressImageFile(this.files[0], function (dataUrl, mime) {
+        state.compScanPhotoBase64 = dataUrl;
+        state.compScanPhotoMime = mime;
+        $("compScanPreview").src = dataUrl;
+        $("compScanPreviewWrap").classList.remove("hidden");
+      });
+    };
+
+    $("clearCompScanPhotoBtn").onclick = function () {
+      state.compScanPhotoBase64 = null;
+      $("compScanPreviewWrap").classList.add("hidden");
+      $("compScanPhotoInput").value = "";
+    };
+
+    $("submitCompScanBtn").onclick = function () {
+      var text = $("compScanText").value.trim();
+      if (!text && !state.compScanPhotoBase64) {
+        $("compScanStatus").textContent = "⚠️ Încarcă o poză/scan sau scrie enunțul problemei!";
+        return;
+      }
+      var btn = $("submitCompScanBtn");
+      btn.disabled = true;
+      btn.textContent = "⏳ Scanez cu AI...";
+      $("compScanStatus").textContent = "⏳ Gemini analizează problema și verifică rezolvarea pentru programa românească...";
+
+      fetch("/api/competitions/scan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          grade: Number($("compScanGrade").value),
+          source: $("compScanSource").value,
+          visibility: $("compScanVisibility").value,
+          text: text,
+          imageBase64: state.compScanPhotoBase64,
+          imageMimeType: state.compScanPhotoMime,
+        }),
+      })
+        .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+        .then(function (res) {
+          btn.disabled = false;
+          btn.textContent = "✨ Scanează cu AI & Salvează";
+          if (!res.ok || res.data.error) {
+            $("compScanStatus").textContent = "⚠️ " + (res.data.error || "Eroare la scanare");
+            return;
+          }
+          $("compScanText").value = "";
+          state.compScanPhotoBase64 = null;
+          $("compScanPreviewWrap").classList.add("hidden");
+          $("compScanPhotoInput").value = "";
+          $("compScanStatus").textContent = "✅ Salvat în baza de date (" + res.data.created.length + " problemă/variante create)!";
+          $("compFilterGrade").value = String($("compScanGrade").value);
+          loadCompetitions();
+          if (res.data.created && res.data.created[0]) {
+            selectCompetition(res.data.created[0]);
+          }
+        })
+        .catch(function (err) {
+          btn.disabled = false;
+          btn.textContent = "✨ Scanează cu AI & Salvează";
+          $("compScanStatus").textContent = "⚠️ Eroare rețea: " + err.message;
+        });
+    };
+
+    $("compSpeakBtn").onclick = function () {
+      if (state.activeComp) speakRo(state.activeComp.title + ". " + state.activeComp.prompt, $("compSpeakBtn"));
+    };
+
+    $("compTrapBtn").onclick = function () {
+      $("compTrapBox").classList.toggle("hidden");
+    };
+
+    $("compHintBtn").onclick = function () {
+      var item = state.activeComp;
+      if (!item || !item.hints) return;
+      var box = $("compHintBox");
+      box.classList.remove("hidden");
+      var idx = Math.min(state.compHintIndex, item.hints.length - 1);
+      var txt = state.compHintIndex >= item.hints.length
+        ? "✅ Rezolvare completă: " + item.explanation
+        : "💡 Indiciul " + (idx + 1) + ": " + item.hints[idx];
+      box.textContent = txt;
+      speakRo(txt);
+      state.compHintIndex += 1;
+    };
+
+    $("compParentTipBtn").onclick = function () {
+      var item = state.activeComp;
+      if (!item) return;
+      var box = $("compParentTipBox");
+      box.classList.toggle("hidden");
+      box.innerHTML = "<strong>👨‍👩‍👧 Sfat pentru părinte:</strong> " + escapeHtml(item.parentTip || "");
+    };
+
+    $("compAskTutorBtn").onclick = function () {
+      if (!state.activeComp) return;
+      switchTab("tutor");
+      sendTutorMessage("Ajută-mă pas cu pas la această problemă de concurs (fără să îmi dai direct răspunsul final!): " + state.activeComp.prompt);
+    };
+
+    $("compRemixBtn").onclick = function () {
+      var item = state.activeComp;
+      if (!item) return;
+      var btn = $("compRemixBtn");
+      btn.disabled = true;
+      btn.textContent = "⏳ Generez...";
+      fetch("/api/competitions/" + encodeURIComponent(item.id) + "/remix", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ save: true, saveShared: true }),
+      })
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+          btn.disabled = false;
+          btn.textContent = "🎲 Variantă similară (AI)";
+          if (res.error || !res.item) {
+            alert(res.error || "Nu am putut genera varianta.");
+            return;
+          }
+          state.competitions.unshift(res.item);
+          selectCompetition(res.item);
+        })
+        .catch(function () {
+          btn.disabled = false;
+          btn.textContent = "🎲 Variantă similară (AI)";
+        });
+    };
+
+    $("compDeleteBtn").onclick = function () {
+      var item = state.activeComp;
+      if (!item || !item.canDelete) return;
+      if (!confirm("Sigur vrei să ștergi problema «" + item.title + "»?")) return;
+      fetch("/api/competitions/" + encodeURIComponent(item.id), { method: "DELETE" })
+        .then(function () {
+          state.activeComp = null;
+          loadCompetitions();
+        });
     };
 
     $("togglePadBtn").onclick = function () {
@@ -1250,6 +2259,9 @@
     $("authScreen").classList.add("hidden");
     $("onboardingScreen").classList.add("hidden");
     $("appShell").classList.remove("hidden");
+    if ($("adminTabBtn")) {
+      $("adminTabBtn").classList.toggle("hidden", !(state.user && state.user.isAdmin));
+    }
 
     renderProfileSelect();
     renderTopics();

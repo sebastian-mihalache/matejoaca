@@ -17,7 +17,19 @@ services:
       timeout: 5s
       retries: 3
 
-  # Optional: Automatic HTTPS reverse proxy (uncomment on VPS / AWS EC2 with a domain or DuckDNS)
+  # Optional 1 (Home server fara IP static / fara port forwarding): Cloudflare Tunnel HTTPS gratuit
+  # 1. Creeaza un tunnel in Cloudflare Zero Trust -> Networks -> Tunnels
+  # 2. Pune CLOUDFLARE_TUNNEL_TOKEN=... si COOKIE_SECURE=true in .env
+  # 3. Decomenteaza blocul de mai jos si ruleaza: docker compose up -d
+  # cloudflared:
+  #   image: cloudflare/cloudflared:latest
+  #   container_name: matejoaca-tunnel
+  #   restart: unless-stopped
+  #   command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN}
+  #   depends_on:
+  #     - matejoaca
+
+  # Optional 2 (VPS / AWS EC2 cu IP public): Automatic HTTPS reverse proxy cu Caddy
   # caddy:
   #   image: caddy:2-alpine
   #   container_name: matejoaca-caddy

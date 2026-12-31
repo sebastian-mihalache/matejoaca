@@ -122,10 +122,31 @@
 
   <nav class="tabs" role="tablist">
     <button class="tab-btn active" data-tab="practice">🎯 Exersează</button>
+    <button class="tab-btn" data-tab="concurs">🏆 Pregătire Concursuri</button>
     <button class="tab-btn" data-tab="tutor">🤖 Tutor AI &amp; Temă</button>
     <button class="tab-btn" data-tab="recap">🔁 Recapitulare</button>
     <button class="tab-btn" data-tab="parent">👨‍👩‍👧‍👦 Mod Părinte</button>
+    <button id="adminTabBtn" class="tab-btn hidden" data-tab="admin">🛠️ Admin</button>
   </nav>
+
+  <!-- PARENT PIN MODAL -->
+  <div id="pinModal" class="pin-modal hidden">
+    <div class="card pin-card">
+      <h3>🔒 Acces Mod Părinte</h3>
+      <p class="muted small">Introdu PIN-ul de 4 cifre al părintelui:</p>
+      <form id="pinVerifyForm" class="mini-form">
+        <input id="pinVerifyInput" type="password" inputmode="numeric" maxlength="4" pattern="\d{4}" placeholder="••••" required style="text-align:center;font-size:24px;letter-spacing:8px" />
+        <div id="pinVerifyError" class="feedback-box err hidden"></div>
+        <div class="mini-row">
+          <button type="submit" class="btn btn-primary" style="flex:1">Deblochează</button>
+          <button id="pinCancelBtn" type="button" class="btn btn-soft">Anulează</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- CONFETTI OVERLAY -->
+  <canvas id="confettiCanvas" class="confetti-canvas hidden"></canvas>
 
   <main class="container">
     <!-- TAB 1: EXERSEAZĂ (KID MODE) -->
@@ -142,6 +163,7 @@
       </div>
 
       <div id="topicGrid" class="topic-grid"></div>
+      <div id="badgesShelf" class="badges-shelf"></div>
 
       <div id="exerciseCard" class="card exercise-card">
         <div class="exercise-top">
@@ -192,6 +214,172 @@
           </div>
           <canvas id="scratchCanvas" width="760" height="320"></canvas>
         </div>
+      </div>
+    </section>
+
+    <!-- TAB 1B: PREGĂTIRE CONCURSURI (ANTRENAMENT + SIMULARE TEST + SCANNER POZĂ) -->
+    <section id="tab-concurs" class="tab-panel">
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-header-row">
+          <div>
+            <h2>🏆 Pregătire Concursuri (GMJ • LuminaMath • Cangurul • Comper)</h2>
+            <p class="muted">Antrenament pe probleme de logică și anti-capcane sau <strong>Simulare de Test / Concurs</strong> cu punctaj și cronometru blând.</p>
+          </div>
+          <div class="exercise-actions">
+            <button id="compModeTrainBtn" type="button" class="btn btn-primary btn-sm">🧠 Antrenament</button>
+            <button id="compModeExamBtn" type="button" class="btn btn-soft btn-sm">⏱️ Simulare Test</button>
+            <button id="toggleScanBoxBtn" type="button" class="btn btn-outline btn-sm">📷 Scanează poză</button>
+          </div>
+        </div>
+
+        <!-- SIMULARE TEST / CONCURS PANEL -->
+        <div id="mockExamPanel" class="hidden" style="margin-top:14px">
+          <div id="mockExamSetup" class="scan-panel" style="border-style:solid;border-color:#cbd5e1">
+            <h3>⏱️ Configurează Simulare Test / Concurs</h3>
+            <p class="muted small">Se generează automat din problemele de concurs și materialele încărcate pe clasa copilului activ.</p>
+            <div class="mini-row" style="margin:10px 0">
+              <select id="mockCountSelect">
+                <option value="5" selected>5 întrebări (Test scurt)</option>
+                <option value="8">8 întrebări (Test mediu)</option>
+                <option value="10">10 întrebări (Concurs complet)</option>
+              </select>
+              <select id="mockSourceSelect">
+                <option value="all" selected>Toate concursurile &amp; materialele</option>
+                <option value="Gazeta">Gazeta Matematică Junior</option>
+                <option value="LuminaMath">LuminaMath</option>
+                <option value="Cangurul">Cangurul</option>
+                <option value="Comper">Comper</option>
+              </select>
+              <select id="mockTimerSelect">
+                <option value="0">Fără cronometru</option>
+                <option value="15" selected>⏱️ 15 minute</option>
+                <option value="25">⏱️ 25 minute</option>
+              </select>
+            </div>
+            <button id="startMockExamBtn" type="button" class="btn btn-primary">🚀 Începe Simularea</button>
+          </div>
+
+          <div id="mockExamRunner" class="hidden" style="margin-top:14px">
+            <div class="exercise-top">
+              <div>
+                <span id="mockProgressBadge" class="badge">Întrebarea 1 / 5</span>
+                <span id="mockSourceTag" class="badge" style="margin-left:6px">Concurs</span>
+              </div>
+              <div class="exercise-actions">
+                <span id="mockTimerBadge" class="stat-pill hidden">⏱️ 15:00</span>
+                <button id="mockSpeakBtn" type="button" class="btn btn-soft btn-sm">🔊 Citește</button>
+                <button id="mockAbortBtn" type="button" class="btn btn-ghost btn-sm">✕ Renunță</button>
+              </div>
+            </div>
+
+            <div id="mockNavDots" class="mock-nav-dots"></div>
+            <h3 id="mockQTitle" style="margin:8px 0 4px"></h3>
+            <div id="mockQPrompt" class="exercise-prompt" style="font-size:19px"></div>
+            <div id="mockChoicesBox" class="choices-grid"></div>
+
+            <div class="form-actions" style="justify-content:space-between;margin-top:14px">
+              <button id="mockPrevBtn" type="button" class="btn btn-soft">← Înapoi</button>
+              <div style="display:flex;gap:8px">
+                <button id="mockNextBtn" type="button" class="btn btn-soft">Următoarea →</button>
+                <button id="mockSubmitBtn" type="button" class="btn btn-primary">✅ Predă testul</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="mockExamResult" class="hidden" style="margin-top:14px"></div>
+        </div>
+
+        <div id="compTrainControls">
+
+        <!-- Photo Scanner Panel -->
+        <div id="compScanWrap" class="scan-panel hidden">
+          <h3>📷 Scanează o problemă (Poză / Scan / Text)</h3>
+          <p class="muted small">Poți păstra problema <strong>exact ca în poză doar pentru familia ta</strong> și/sau să generezi automat o <strong>variantă 100% originală</strong> (alte numere și altă poveste, același raționament) pe care o pot lucra toți utilizatorii de pe server!</p>
+          <div class="mini-row" style="margin-bottom:8px">
+            <select id="compScanGrade">
+              <option value="0">Clasa Pregătitoare (0)</option>
+              <option value="1">Clasa I</option>
+              <option value="2">Clasa a II-a</option>
+              <option value="3" selected>Clasa a III-a</option>
+              <option value="4">Clasa a IV-a</option>
+            </select>
+            <select id="compScanSource">
+              <option value="Gazeta Matematică Junior">Gazeta Matematică Junior</option>
+              <option value="LuminaMath">LuminaMath</option>
+              <option value="Cangurul">Cangurul</option>
+              <option value="Comper">Comper</option>
+              <option value="Culegere / Test">Culegere / Test</option>
+            </select>
+            <select id="compScanVisibility">
+              <option value="both" selected>✨ Ambele: Privat (exact) + Variantă originală pt. Toți</option>
+              <option value="shared">🌐 Doar variantă originală pentru toți utilizatorii</option>
+              <option value="private">🔒 Doar familia mea (exact ca în poză)</option>
+            </select>
+          </div>
+
+          <textarea id="compScanText" rows="2" placeholder="Opțional: scrie enunțul sau un mic comentariu dacă nu încarci poză..."></textarea>
+
+          <div id="compScanPreviewWrap" class="photo-preview hidden">
+            <img id="compScanPreview" alt="Previzualizare concurs" />
+            <button id="clearCompScanPhotoBtn" type="button" class="btn btn-soft btn-sm">✕ Scoate poza</button>
+          </div>
+
+          <div class="form-actions">
+            <label class="btn btn-soft file-btn">
+              📷 Alege poză / Scan
+              <input id="compScanPhotoInput" type="file" accept="image/*" capture="environment" hidden />
+            </label>
+            <button id="submitCompScanBtn" type="button" class="btn btn-primary">✨ Scanează cu AI &amp; Salvează</button>
+          </div>
+          <div id="compScanStatus" class="muted small" style="margin-top:8px"></div>
+        </div>
+
+        <div class="mini-row" style="margin-top:10px;align-items:center">
+          <select id="compFilterGrade" style="max-width:220px">
+            <option value="mine">Clasa copilului activ</option>
+            <option value="all">Toate clasele (0–IV)</option>
+            <option value="0">Clasa 0</option>
+            <option value="1">Clasa I</option>
+            <option value="2">Clasa a II-a</option>
+            <option value="3">Clasa a III-a</option>
+            <option value="4">Clasa a IV-a</option>
+          </select>
+          <span id="compCountLabel" class="muted small"></span>
+        </div>
+
+        <div id="compListGrid" class="topic-grid" style="margin-top:12px;margin-bottom:0"></div>
+        </div>
+      </div>
+
+      <!-- Active Competition Problem Player -->
+      <div id="compPlayerCard" class="card exercise-card hidden">
+        <div class="exercise-top">
+          <div>
+            <span id="compSourceBadge" class="badge">Concurs</span>
+            <span id="compVisBadge" class="badge" style="margin-left:6px">🌐 Comunitate</span>
+          </div>
+          <div class="exercise-actions">
+            <button id="compSpeakBtn" type="button" class="btn btn-soft btn-sm">🔊 Citește</button>
+            <button id="compTrapBtn" type="button" class="btn btn-warn btn-sm">🔍 Capcana de atenție</button>
+            <button id="compRemixBtn" type="button" class="btn btn-outline btn-sm">🎲 Variantă similară (AI)</button>
+            <button id="compDeleteBtn" type="button" class="btn btn-ghost btn-sm hidden" title="Șterge problema">🗑️</button>
+          </div>
+        </div>
+
+        <h3 id="compTitle" style="margin:6px 0"></h3>
+        <div id="compPrompt" class="exercise-prompt" style="font-size:20px"></div>
+        <div id="compTrapBox" class="hint-box hidden" style="background:#fef2f2;border-color:#fecaca;color:#991b1b"></div>
+
+        <div id="compChoicesBox" class="choices-grid"></div>
+        <div id="compFeedbackBox" class="feedback-box hidden"></div>
+
+        <div class="hint-row">
+          <button id="compHintBtn" type="button" class="btn btn-warn">💡 Indiciu anti-capcană</button>
+          <button id="compParentTipBtn" type="button" class="btn btn-ghost">👨‍👩‍👧 Sfat pentru părinte</button>
+          <button id="compAskTutorBtn" type="button" class="btn btn-outline">🤖 Discută cu Tutorul AI</button>
+        </div>
+        <div id="compHintBox" class="hint-box hidden"></div>
+        <div id="compParentTipBox" class="parent-tip-box hidden"></div>
       </div>
     </section>
 
@@ -352,8 +540,38 @@
           </div>
 
           <div class="card">
-            <h3>🔐 Cont Părinte &amp; Export / Migrare Server</h3>
+            <h3>📊 Raport Progres &amp; 🖨️ Fișă Printabilă (PDF / Hârtie)</h3>
+            <div id="parentReportSummary" class="report-grid"></div>
+            <hr class="sep" />
+            <div class="mini-form">
+              <strong>Generează fișă de lucru pentru printat (cu barem separat pentru părinte):</strong>
+              <div class="mini-row">
+                <select id="wsTopicSelect">
+                  <option value="weak">🎯 Capitolele cu greșeli / mai slabe</option>
+                  <option value="all">📚 Mix din toată programa clasei</option>
+                </select>
+                <select id="wsCountSelect" style="max-width:130px">
+                  <option value="6">6 exerciții</option>
+                  <option value="8" selected>8 exerciții</option>
+                  <option value="10">10 exerciții</option>
+                </select>
+              </div>
+              <button id="generateWorksheetBtn" type="button" class="btn btn-primary btn-sm">🖨️ Generează &amp; Printează Fișa</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>🔐 Cont Părinte, PIN &amp; Export / Migrare</h3>
             <p class="muted small">Autentificat ca: <strong id="loggedInUserLabel">...</strong></p>
+
+            <form id="pinSetForm" class="mini-row" style="margin:8px 0">
+              <input id="pinSetInput" type="password" inputmode="numeric" maxlength="4" placeholder="PIN 4 cifre (opțional)" style="max-width:180px" />
+              <button type="submit" class="btn btn-soft btn-sm">🔒 Setează PIN</button>
+              <button id="pinClearBtn" type="button" class="btn btn-ghost btn-sm hidden">Scoate PIN</button>
+              <button id="pinLockNowBtn" type="button" class="btn btn-warn btn-sm hidden">Blochează acum</button>
+            </form>
+            <p id="pinStatusText" class="muted small" style="margin:0 0 10px"></p>
+
             <div class="form-actions" style="margin-top:6px">
               <button id="exportDataBtn" type="button" class="btn btn-soft btn-sm">⬇️ Exportă backup (JSON)</button>
               <label class="btn btn-soft btn-sm file-btn">
@@ -374,8 +592,71 @@
         </div>
       </div>
     </section>
+    <!-- TAB 5: ZONA ADMINISTRATOR (UPLOAD MATERIALE PE CLASE SAU LA GRĂMADĂ + CITIRE AI) -->
+    <section id="tab-admin" class="tab-panel">
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-header-row">
+          <div>
+            <h2>🛠️ Zona Administrator — Bibliotecă Materiale &amp; Generator Concursuri</h2>
+            <p class="muted">Încarcă materiale (PDF, poze, scanuri, DOCX, TXT) <strong>pe o clasă specifică sau „la grămadă”</strong>. AI-ul le citește, detectează clasa și generează automat probleme și teste pentru zona <strong>🏆 Pregătire Concursuri</strong>.</p>
+          </div>
+          <button id="refreshAdminBtn" type="button" class="btn btn-soft btn-sm">🔄 Reîncarcă</button>
+        </div>
+
+        <div id="adminStatsGrid" class="report-grid" style="margin-bottom:16px"></div>
+
+        <div class="scan-panel">
+          <h3>📤 Upload Materiale (Unul sau mai multe fișiere odată)</h3>
+          <div class="mini-row" style="margin:8px 0">
+            <select id="adminGradeMode">
+              <option value="auto" selected>🤖 La grămadă (AI detectează automat clasa 0–IV)</option>
+              <option value="0">Clasa Pregătitoare (0)</option>
+              <option value="1">Clasa I</option>
+              <option value="2">Clasa a II-a</option>
+              <option value="3">Clasa a III-a</option>
+              <option value="4">Clasa a IV-a</option>
+            </select>
+            <select id="adminSourceSelect">
+              <option value="Gazeta Matematică Junior">Gazeta Matematică Junior</option>
+              <option value="LuminaMath">LuminaMath</option>
+              <option value="Cangurul">Cangurul</option>
+              <option value="Comper">Comper</option>
+              <option value="Manual / Culegere">Manual / Culegere</option>
+              <option value="Test Școală">Test Școală</option>
+            </select>
+            <select id="adminVisSelect">
+              <option value="shared" selected>🌐 Probleme originale pt. toți utilizatorii</option>
+              <option value="private">🔒 Privat (doar contul meu)</option>
+            </select>
+            <select id="adminCountSelect" style="max-width:170px">
+              <option value="3">3 probleme / fișier</option>
+              <option value="5" selected>5 probleme / fișier</option>
+              <option value="8">8 probleme / fișier</option>
+            </select>
+          </div>
+
+          <textarea id="adminTextNotes" rows="2" placeholder="Opțional: lipește direct text din culegere/test sau lasă gol dacă încarci PDF / poze..."></textarea>
+
+          <div class="form-actions">
+            <label class="btn btn-soft file-btn">
+              📁 Alege fișiere (PDF, Poze, DOCX, TXT — selecție multiplă)
+              <input id="adminFilesInput" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.txt,.md,.docx,application/pdf,image/*" hidden />
+            </label>
+            <button id="adminUploadBtn" type="button" class="btn btn-primary">✨ Încarcă, Citește cu AI &amp; Generează Probleme</button>
+          </div>
+          <div id="adminSelectedFiles" class="muted small" style="margin-top:6px"></div>
+          <div id="adminUploadLog" class="admin-log hidden"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>📚 Materiale Citite &amp; Procesate</h3>
+        <div id="adminMaterialsList" class="stack" style="margin-top:10px"></div>
+      </div>
+    </section>
+
   </main>
-  <footer class="app-footer js-app-meta">MateJoacă v1.1.0 • Creat de: Sebastian M</footer>
+  <footer class="app-footer js-app-meta">MateJoacă v1.3.0 • Creat de: Sebastian M</footer>
   </div>
 
   <script src="/app.js"></script>

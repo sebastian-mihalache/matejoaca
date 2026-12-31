@@ -1,4 +1,4 @@
-# 🦊 MateJoacă `v1.2.0` — Rezumat Scurt & Cheat Sheet Ops
+# 🦊 MateJoacă `v1.3.0` — Rezumat Scurt & Cheat Sheet Ops
 
 > **Creat de:** Sebastian M  
 > **Documente surori:**
@@ -8,7 +8,7 @@
 
 ---
 
-## 1. Ce avem gata și funcțional (`v1.2.0`)
+## 1. Ce avem gata și funcțional (`v1.3.0`)
 
 | Modul | Ce face | Fișiere |
 | :--- | :--- | :--- |
@@ -17,7 +17,8 @@
 | **Caiet & Motivație** | Caiet cu pătrățele (touch/stylus → trimite la AI), sesiuni de 6 exerciții, **confetti & trofee/insigne** | `public/index.html`, `public/app.js` |
 | **Tutor AI & Mod Părinte** | Socratic (pași mici), Mod Părinte 30s, citire poze teme, **failover automat** pe 4 modele Gemini | `server/ai-tutor.mjs` |
 | **Voce Naturală Gemini TTS** | `gemini-3.8-flash-lite-tts` + selector 6 voci + **cache WAV local** (`data/tts-cache/`) + fallback local | `server/ai-tutor.mjs`, `server/server.mjs` |
-| **🏆 Mod Concurs + Scanner** | 6 probleme starter + **scan poză GMJ/LuminaMath** (Privat exact + Variantă originală partajată) + **Remix AI** | `server/competitions.mjs`, `server/ai-tutor.mjs` |
+| **🏆 Pregătire Concursuri** | Antrenament + **Simulare Test/Concurs** (5/8/10 întrebări, cronometru, punctaj 0–100, print barem) + scan poză & **Remix AI** | `server/competitions.mjs`, `server/ai-tutor.mjs` |
+| **🛠️ Zona Administrator** | Rol Admin (primul user / `ADMIN_USERS`), upload multiplu PDF/Poze/DOCX/TXT **pe clase sau „la grămadă” (auto-detect clasă)**, citire AI & generare automată de probleme/teste | `server/materials.mjs`, `server/server.mjs` |
 | **🔐 Auth, PIN & Backup** | User părinte (`scrypt` + cookie `HttpOnly` 30 zile), onboarding pe clasă, **PIN 4 cifre**, Export/Import JSON, CLI reset parolă | `server/auth.mjs`, `server/reset-password.mjs` |
 | **🖨️ Raport & Fișe Print** | Statistici copil + generator fișe 6/8/10 exerciții cu pătrățele și barem separat pe pagina 2 | `server/server.mjs`, `public/app.js` |
 | **🐳 Infra & Cloud** | Zero dependențe npm (~50 MB RAM), `Dockerfile` multi-arch, `docker-compose.yml` + Cloudflare Tunnel / Caddy | `Dockerfile`, `docker-compose.yml` |

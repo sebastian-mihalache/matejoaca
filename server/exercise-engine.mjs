@@ -289,55 +289,191 @@ function generateGrade1(topicId, theme) {
           : `Zeci: ${Math.floor(a / 10)} - ${Math.floor(b / 10)} = ${Math.floor(answer / 10)}. Unități: ${a % 10} - ${b % 10} = ${answer % 10}.`,
       ],
       explanation: `Zecile: ${Math.floor(a / 10) * 10} ${op} ${Math.floor(b / 10) * 10} = ${Math.floor(answer / 10) * 10}. Unitățile: ${a % 10} ${op} ${b % 10} = ${answer % 10}. Rezultat: ${answer}.`,
-      parentTip: `Subliniați cu o culoare cifrele zecilor și cu alta cifrele unităților — în Clasa I nu se trece peste ordin peste 20!`,
+      parentTip: `Subliniați cu o culoare cifrele zecilor și cu alta cifrele unităților — aici nu se trece peste ordin!`,
     };
   }
 
   if (topicId === "g1-cu-trecere-20") {
     const isAdd = Math.random() > 0.45;
+    const roll = Math.random();
+
     if (isAdd) {
-      const a = randInt(6, 9);
-      const toTen = 10 - a;
-      const b = randInt(toTen + 1, 9);
-      const rest = b - toTen;
+      // Tip A (~30%): 0-20 clasic (6..9 + b)
+      if (roll < 0.30) {
+        const a = randInt(6, 9);
+        const toTen = 10 - a;
+        const b = randInt(toTen + 1, 9);
+        const rest = b - toTen;
+        const answer = a + b;
+        return {
+          grade: 1,
+          topicId,
+          type: "number",
+          prompt: `Calculează cu trecere peste ordin:  ${a} + ${b} = ?`,
+          speechText: `Cât face ${a} plus ${b}? Încearcă să completezi întâi până la 10!`,
+          answer: String(answer),
+          choices: makeChoices(answer, [-2, -1, 1, 2], 10),
+          visual: { type: "ten_frame_add", a, b, toTen, rest, emoji: theme.emoji },
+          hints: [
+            `Cât îi mai trebuie lui ${a} ca să ajungă la 10? (${toTen}!)`,
+            `Descompunem pe ${b} în ${toTen} + ${rest}. Atunci ${a} + ${toTen} = 10, iar 10 + ${rest} = ?`,
+          ],
+          explanation: `${a} + ${b} = ${a} + ${toTen} + ${rest} = 10 + ${rest} = ${answer}.`,
+          parentTip: `Exersați „prietenii lui 10” (8+2, 7+3, 9+1, 6+4) ca să nu numere 1 câte 1.`,
+        };
+      }
+
+      // Tip B (~45%): 2 cifre + 1 cifră cu trecere peste 20 sau 30 (sumă 21..38)
+      if (roll < 0.75) {
+        const tens = pick([1, 2]);
+        const u = randInt(3, 9);
+        const a = tens * 10 + u;
+        const nextTen = (tens + 1) * 10; // 20 sau 30
+        const toNext = nextTen - a;
+        const b = randInt(toNext + 1, 9);
+        const rest = b - toNext;
+        const answer = a + b;
+        return {
+          grade: 1,
+          topicId,
+          type: "number",
+          prompt: `Calculează cu trecere peste ordin (0–40):  ${a} + ${b} = ?`,
+          speechText: `Cât face ${a} plus ${b}? Completează întâi până la ${nextTen}!`,
+          answer: String(answer),
+          choices: makeChoices(answer, [-10, -2, -1, 1, 2], 11),
+          visual: {
+            type: "steps_card",
+            steps: [
+              `Pas 1 (completăm până la ${nextTen}): ${a} + ${toNext} = ${nextTen}`,
+              `Pas 2 (adăugăm ce a rămas din ${b}): ${nextTen} + ${rest} = ?`,
+            ],
+          },
+          hints: [
+            `Cât îi mai trebuie lui ${a} ca să ajungă la zecea rotundă ${nextTen}? (${toNext}!)`,
+            `Descompunem pe ${b} în ${toNext} + ${rest}. Facem ${a} + ${toNext} = ${nextTen}, apoi ${nextTen} + ${rest} = ?`,
+          ],
+          explanation: `${a} + ${b} = ${a} + ${toNext} + ${rest} = ${nextTen} + ${rest} = ${answer}.`,
+          parentTip: `Același truc ca la 10, doar că acum „țintim” zecea următoare (${nextTen})! Întrebați: „Cât mai trebuie din ${a} până la ${nextTen}?”.`,
+        };
+      }
+
+      // Tip C (~25%): 2 cifre + 2 cifre cu trecere peste ordin, sumă <= 40 (ex. 17 + 15 = 32)
+      const u1 = randInt(5, 9);
+      const u2 = randInt(11 - u1, 9);
+      const a = 10 + u1;
+      const b = 10 + u2;
+      const aPlus10 = a + 10;
+      const to30 = 30 - aPlus10;
+      const rest = u2 - to30;
       const answer = a + b;
       return {
         grade: 1,
         topicId,
         type: "number",
-        prompt: `Calculează cu trecere peste 10:  ${a} + ${b} = ?`,
-        speechText: `Cât face ${a} plus ${b}? Încearcă să completezi întâi până la 10!`,
+        prompt: `Calculează cu trecere peste ordin (0–40):  ${a} + ${b} = ?`,
+        speechText: `Cât face ${a} plus ${b}? Adună întâi zecea, apoi unitățile!`,
         answer: String(answer),
-        choices: makeChoices(answer, [-2, -1, 1, 2], 10),
-        visual: { type: "ten_frame_add", a, b, toTen, rest, emoji: theme.emoji },
+        choices: makeChoices(answer, [-10, -2, -1, 1, 2], 20),
+        visual: {
+          type: "steps_card",
+          steps: [
+            `Pas 1 (adunăm zecea din ${b}): ${a} + 10 = ${aPlus10}`,
+            `Pas 2 (completăm până la 30): ${aPlus10} + ${to30} = 30`,
+            `Pas 3 (adăugăm restul): 30 + ${rest} = ?`,
+          ],
+        },
         hints: [
-          `Cât îi mai trebuie lui ${a} ca să ajungă la 10? (${toTen}!)`,
-          `Descompunem pe ${b} în ${toTen} + ${rest}. Atunci ${a} + ${toTen} = 10, iar 10 + ${rest} = ?`,
+          `Adună întâi zecea din ${b}: ${a} + 10 = ${aPlus10}. Acum mai ai de adunat ${u2}.`,
+          `Din ${aPlus10} până la 30 mai trebuie ${to30}, apoi adaugă restul (${rest}): 30 + ${rest} = ?`,
         ],
-        explanation: `${a} + ${b} = ${a} + ${toTen} + ${rest} = 10 + ${rest} = ${answer}.`,
-        parentTip: `Acesta e cel mai important prag din Clasa I! Nu îl lăsați să numere 1 câte 1 la nesfârșit — exersați „prietenii lui 10” (8+2, 7+3, 9+1, 6+4).`,
+        explanation: `${a} + ${b} = (${a} + 10) + ${u2} = ${aPlus10} + ${to30} + ${rest} = 30 + ${rest} = ${answer}.`,
+        parentTip: `Descompuneți al doilea număr în zeci și unități (${b} = 10 + ${u2}), adunați întâi 10, apoi treceți peste 30!`,
       };
     } else {
-      const a = randInt(11, 18);
-      const toTen = a - 10;
-      const b = randInt(toTen + 1, 9);
-      const rest = b - toTen;
+      // SCĂDERI CU TRECERE PESTE ORDIN (0-40)
+      // Tip A (~30%): 11..18 - 1 cifră (trece sub 10)
+      if (roll < 0.30) {
+        const a = randInt(11, 18);
+        const toTen = a - 10;
+        const b = randInt(toTen + 1, 9);
+        const rest = b - toTen;
+        const answer = a - b;
+        return {
+          grade: 1,
+          topicId,
+          type: "number",
+          prompt: `Calculează cu trecere peste ordin:  ${a} - ${b} = ?`,
+          speechText: `Cât face ${a} minus ${b}? Scade întâi până la 10!`,
+          answer: String(answer),
+          choices: makeChoices(answer, [-2, -1, 1, 2], 0),
+          visual: { type: "ten_frame_sub", a, b, toTen, rest, targetTen: 10 },
+          hints: [
+            `Scădem întâi din ${a} ca să ajungem la 10: scădem ${toTen}!`,
+            `Din ${b} am scăzut deja ${toTen}, deci mai avem de scăzut ${rest} din 10: cât face 10 - ${rest}?`,
+          ],
+          explanation: `${a} - ${b} = ${a} - ${toTen} - ${rest} = 10 - ${rest} = ${answer}.`,
+          parentTip: `Scăderea în doi pași „până la 10” (${a} - ${toTen} = 10, apoi 10 - ${rest} = ${answer}) este baza pentru toate scăderile mai mari.`,
+        };
+      }
+
+      // Tip B (~45%): 21..38 - 1 cifră (trece sub 20 sau 30)
+      if (roll < 0.75) {
+        const prevTen = pick([20, 30]);
+        const u = randInt(1, 8);
+        const a = prevTen + u;
+        const toTen = u;
+        const b = randInt(u + 1, 9);
+        const rest = b - toTen;
+        const answer = a - b;
+        return {
+          grade: 1,
+          topicId,
+          type: "number",
+          prompt: `Calculează cu trecere peste ordin (0–40):  ${a} - ${b} = ?`,
+          speechText: `Cât face ${a} minus ${b}? Scade întâi până la ${prevTen}!`,
+          answer: String(answer),
+          choices: makeChoices(answer, [-2, -1, 1, 2, 10], 10),
+          visual: { type: "ten_frame_sub", a, b, toTen, rest, targetTen: prevTen },
+          hints: [
+            `Coborâm întâi din ${a} până la zecea rotundă ${prevTen}: scădem ${toTen}!`,
+            `Din ${b} am scăzut ${toTen}, deci mai avem de scăzut ${rest} din ${prevTen}: cât face ${prevTen} - ${rest}?`,
+          ],
+          explanation: `${a} - ${b} = ${a} - ${toTen} - ${rest} = ${prevTen} - ${rest} = ${answer}.`,
+          parentTip: `Întrebați copilul: „Cât scădem din ${a} ca să ajungem exact la ${prevTen}?”, apoi scădeți restul din ${prevTen}!`,
+        };
+      }
+
+      // Tip C (~25%): 31..38 - 12..19 cu trecere peste ordin (ex. 34 - 18 = 16)
+      const u1 = randInt(1, 8);
+      const a = 30 + u1;
+      const u2 = randInt(u1 + 1, 9);
+      const b = 10 + u2;
+      const afterTen = a - 10; // 21..28
+      const to20 = u1;
+      const rest = u2 - u1;
       const answer = a - b;
       return {
         grade: 1,
         topicId,
         type: "number",
-        prompt: `Calculează cu trecere peste 10:  ${a} - ${b} = ?`,
-        speechText: `Cât face ${a} minus ${b}? Scade întâi până la 10!`,
+        prompt: `Calculează cu trecere peste ordin (0–40):  ${a} - ${b} = ?`,
+        speechText: `Cât face ${a} minus ${b}? Scade întâi zecea, apoi unitățile!`,
         answer: String(answer),
-        choices: makeChoices(answer, [-2, -1, 1, 2], 0),
-        visual: { type: "ten_frame_sub", a, b, toTen, rest },
+        choices: makeChoices(answer, [-2, -1, 1, 2, 10], 5),
+        visual: {
+          type: "steps_card",
+          steps: [
+            `Pas 1 (scădem zecea din ${b}): ${a} - 10 = ${afterTen}`,
+            `Pas 2 (coborâm la 20): ${afterTen} - ${to20} = 20`,
+            `Pas 3 (scădem restul): 20 - ${rest} = ?`,
+          ],
+        },
         hints: [
-          `Scădem întâi din ${a} ca să ajungem la 10: scădem ${toTen}!`,
-          `Din ${b} am scăzut deja ${toTen}, deci mai avem de scăzut ${rest} din 10: cât face 10 - ${rest}?`,
+          `Scade întâi zecea din ${b}: ${a} - 10 = ${afterTen}. Acum mai ai de scăzut ${u2}.`,
+          `Coborâm la 20 (${afterTen} - ${to20} = 20), apoi mai scădem ${rest}: cât face 20 - ${rest}?`,
         ],
-        explanation: `${a} - ${b} = ${a} - ${toTen} - ${rest} = 10 - ${rest} = ${answer}.`,
-        parentTip: `Scăderea în doi pași „până la 10” (${a} - ${toTen} = 10, apoi 10 - ${rest} = ${answer}) este exact metoda cerută la școală în Clasa I.`,
+        explanation: `${a} - ${b} = (${a} - 10) - ${u2} = ${afterTen} - ${to20} - ${rest} = 20 - ${rest} = ${answer}.`,
+        parentTip: `Scădeți în pași mici: întâi 10 (${a} - 10 = ${afterTen}), apoi până la 20, apoi restul — așa copilul calculează în minte fără greșeală!`,
       };
     }
   }

@@ -44,6 +44,22 @@ Verificare healthcheck:
 curl http://localhost:3000/api/health
 ```
 
+### HTTPS gratuit acasă în 5 minute cu Cloudflare Tunnel (fără port forwarding!)
+1. Creează un cont gratuit Cloudflare și intră în **Zero Trust → Networks → Tunnels → Create a tunnel → Cloudflared**.
+2. Copiază **Token-ul** tunelului (șirul de după `--token ...`) și pune-l în `~/matejoaca/.env`:
+   ```env
+   CLOUDFLARE_TUNNEL_TOKEN=eyJh...tokenul_tau
+   COOKIE_SECURE=true
+   ```
+3. În Cloudflare, la **Public Hostname** al tunelului, setează:
+   - Subdomain + Domain (ex. `mate.domeniul-tau.ro`)
+   - Service: **HTTP** → URL: **`matejoaca:3000`** *(numele containerului din rețeaua Docker!)*
+4. Decomentează blocul `cloudflared:` din `docker-compose.yml` și rulează:
+   ```bash
+   docker compose up -d
+   ```
+5. Gata! Ai HTTPS automat din browser oriunde (acasă sau la bunici), iar pe iPad/Android merg nativ camera și microfonul, fără niciun port deschis în router.
+
 ---
 
 ## 3. Deploy în AWS Free Tier (Cloud Ops Edition)

@@ -95,7 +95,7 @@
       "allowedMethods": [
         "Descompunere în zeci și unități (Z și U)",
         "Adunare/scădere până la 100 fără trecere peste ordin",
-        "Adunare/scădere până la 20 CU trecere peste ordin (completare la 10: ex. 8+5 = 8+2+3)",
+        "Adunare/scădere până la 30-40 CU trecere peste ordin (completare la zecea următoare: ex. 8+5 = 8+2+3, 27+6 = 27+3+3, 32-7 = 32-2-5)",
         "Aflarea termenului necunoscut prin încercări, metoda balanței sau proba operației (folosind căsuță ☐, nu x)",
         "Probleme cu 1-2 operații",
         "Numere pare/impare, rotunjire la zeci",
@@ -103,7 +103,7 @@
       ],
       "forbiddenMethods": [
         "Înmulțire sau împărțire (se introduc în Clasa a II-a)",
-        "Adunări/scăderi peste 20 cu trecere peste ordin (ex. 47 + 28 este pentru Clasa a II-a)",
+        "Adunări/scăderi foarte mari peste 40 cu trecere peste ordin (ex. 57 + 38 este pentru Clasa a II-a)",
         "Ecuații cu x sau algebră",
         "Numere negative sau fracții scrise cu linie de fracție",
         "Paranteze"
@@ -126,9 +126,9 @@
         {
           "id": "g1-cu-trecere-20",
           "domain": "Operații",
-          "title": "Adunări și scăderi 0–20 (cu trecere peste 10)",
-          "summary": "Trecerea peste ordin până la 20 prin completare până la 10 sau scădere până la 10.",
-          "analogy": "Umplem mai întâi cutia de 10 ouă! Pentru 8 + 5, luăm 2 din 5 ca să facem 10, apoi mai adăugăm 3."
+          "title": "Adunări și scăderi 0–40 (cu trecere peste ordin)",
+          "summary": "Trecerea peste ordin aleatoriu în concentrul 0–40 prin completare până la zecea următoare (10, 20, 30) sau coborâre la zecea anterioară.",
+          "analogy": "Umplem mai întâi cutia de 10 (sau ajungem la 20 / 30)! Ex: 27 + 6 = 27 + 3 + 3 = 30 + 3 = 33."
         },
         {
           "id": "g1-termen-necunoscut",

@@ -28,9 +28,23 @@ const [, , arg1, arg2] = process.argv;
 if (!arg1 || arg1 === "list") {
   console.log(`Utilizatori părinte (${USERS_FILE}):`);
   for (const u of users) {
-    console.log(`  - username: ${u.username} | displayName: ${u.displayName || "-"} | id: ${u.id}`);
+    console.log(`  - username: ${u.username} | role: ${u.role || "parent"} | displayName: ${u.displayName || "-"} | id: ${u.id}`);
   }
   console.log("\nPentru resetare parolă: node server/reset-password.mjs <username> <parola_noua>");
+  console.log("Pentru rol admin:       node server/reset-password.mjs admin <username>");
+  process.exit(0);
+}
+
+if (arg1 === "admin") {
+  const target = String(arg2 || "").trim().toLowerCase();
+  const u = users.find((x) => x.username === target);
+  if (!u) {
+    console.error(`Utilizatorul "${target}" nu a fost găsit.`);
+    process.exit(1);
+  }
+  u.role = "admin";
+  fs.writeFileSync(USERS_FILE, JSON.stringify(store, null, 2), "utf8");
+  console.log(`✅ Utilizatorul "${target}" are acum rol de Administrator!`);
   process.exit(0);
 }
 

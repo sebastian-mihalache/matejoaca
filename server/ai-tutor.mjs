@@ -395,3 +395,348 @@ export async function synthesizeGeminiSpeech({
     buffer,
   };
 }
+
+function parseJsonFromModelText(rawText) {
+  if (!rawText) throw new Error("Răspuns gol de la Gemini");
+  const trimmed = rawText.trim();
+  const fenceMatch = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  const candidate = fenceMatch ? fenceMatch[1].trim() : trimmed;
+  const firstBrace = candidate.indexOf("{");
+  const lastBrace = candidate.lastIndexOf("}");
+  if (firstBrace === -1 || lastBrace === -1) {
+    throw new Error("Modelul nu a returnat un obiect JSON valid.");
+  }
+  return JSON.parse(candidate.slice(firstBrace, lastBrace + 1));
+}
+
+export async function scanOrRemixCompetitionProblem({
+  curriculum,
+  gradeId,
+  source = "Concurs",
+  mode = "scan_private", // "scan_private" | "scan_shared_original" | "remix"
+  text = "",
+  imageBase64 = null,
+  imageMimeType = "image/jpeg",
+}) {
+  if (!isGeminiConfigured()) {
+    throw new Error("GEMINI_API_KEY nu este configurată în .env — este necesară pentru scanarea pozelor și generarea variantelor.");
+  }
+
+  const grade = curriculum.grades.find((g) => g.id === Number(gradeId)) || curriculum.grades[3];
+  const systemInstruction = `Ești un profesor român de matematică primară specializat pe concursuri (Gazeta Matematică Junior, LuminaMath, Cangurul, Comper) pentru ${grade.name} (${grade.age}).
+Reguli curriculum obligatorii pentru ${grade.name}:
+- Concentru numeric maxim: 0 – ${grade.maxNumber}
+- Convenții românești: ":" pentru împărțire, "×" pentru înmulțire, "," pentru zecimale.
+- Metode PERMISE: ${grade.allowedMethods.join("; ")}
+- Metode INTERZISE (NU folosi niciodată!): ${grade.forbiddenMethods.join("; ")}
+
+Răspunde STRICT cu un singur obiect JSON valid (fără alte comentarii în afara JSON-ului) cu această structură exactă:
+{
+  "title": "Titlu scurt și atractiv (3-6 cuvinte)",
+  "prompt": "Enunțul clar al problemei în limba română",
+  "choices": ["varianta1", "varianta2", "varianta3", "varianta4"],
+  "answer": "varianta corectă exact identică cu una dintre choices",
+  "trapWarning": "O propoziție scurtă despre capcana de atenție din enunț",
+  "hints": [
+    "Indiciul 1 (fără răspunsul final)",
+    "Indiciul 2 (ghidaj concret)",
+    "Indiciul 3 (ultimul pas înainte de calcul)"
+  ],
+  "explanation": "Rezolvare completă pas cu pas exact după metoda din ${grade.name} (FĂRĂ ecuații cu x!)",
+  "parentTip": "Sfat practic de 1-2 propoziții pentru părinte: cum să explice pe înțelesul vârstei"
+}
+VERIFICĂ CU MAXIMĂ ATENȚIE calculele matematice astfel încât "answer" să fie 100% corect matematic și inclus în "choices" (4 variante distincte).`;
+
+  let userPrompt = "";
+  if (mode === "scan_shared_original") {
+    userPrompt = `Analizează problema din poza/textul atașat (sursă orientativă: ${source}, ${grade.name}).
+IMPORTANT PENTRU DREPTURI DE AUTOR: NU copia textul original!
+Extrage DOAR ideea matematică / mecanismul de logică / tipul de capcană și creează o PROBLEMĂ 100% ORIGINALĂ în română, cu ALTE numere, ALTĂ poveste și ALTE personaje, potrivită pentru ${grade.name}, ca să poată fi partajată legal cu toți elevii de pe server.
+${text ? `Text adițional: ${text}` : ""}`;
+  } else if (mode === "remix") {
+    userPrompt = `Creează o VARIANTĂ NOUĂ, 100% originală a următoarei probleme de concurs (${source}, ${grade.name}), păstrând aceeași idee matematică și același tip de logică, dar schimbând numerele, personajele și contextul:
+${text}`;
+  } else {
+    userPrompt = `Extrage problema de matematică din poza/textul atașat pentru uzul privat al familiei (${source}, ${grade.name}). Transcrie fidel enunțul în limba română, rezolv-o 100% corect matematic fără metode interzise la ${grade.name}, creează 4 variante plauzibile de răspuns (dacă nu sunt deja în poză), semnalează capcana de atenție și scrie 3 indicii progresive + sfat pentru părinte.
+${text ? `Text adițional: ${text}` : ""}`;
+  }
+
+  const inputParts = [{ type: "text", text: userPrompt }];
+  if (imageBase64) {
+    const cleaned = imageBase64.includes(",") ? imageBase64.split(",")[1] : imageBase64;
+    inputParts.push({
+      type: "image",
+      data: cleaned,
+      mime_type: imageMimeType || "image/jpeg",
+    });
+  }
+
+  const primaryModel = getTutorModel();
+  const modelsToTry = [primaryModel, ...TUTOR_FALLBACK_MODELS.filter((m) => m !== primaryModel)];
+  const apiKey = process.env.GEMINI_API_KEY.trim();
+  const formattedInput = inputParts.length === 1 ? inputParts[0].text : inputParts;
+
+  let lastError = null;
+  for (let i = 0; i < modelsToTry.length; i++) {
+    const model = modelsToTry[i];
+    const payload = {
+      model,
+      system_instruction: systemInstruction,
+      input: formattedInput,
+      store: false,
+    };
+
+    let resp = await fetch(GEMINI_API_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey,
+      },
+      body: JSON.stringify(payload),
+    });
+
+    if (resp.status === 404) {
+      resp = await fetch(GEMINI_BETA_API_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey,
+        },
+        body: JSON.stringify(payload),
+      });
+    }
+
+    if (resp.ok) {
+      const data = await resp.json();
+      const raw = extractTextFromInteraction(data);
+      const parsed = parseJsonFromModelText(raw);
+      const answerStr = String(parsed.answer ?? "").trim();
+      let choices = Array.isArray(parsed.choices)
+        ? parsed.choices.map((c) => String(c).trim()).filter(Boolean)
+        : [];
+      if (answerStr && !choices.includes(answerStr)) {
+        choices.unshift(answerStr);
+      }
+      choices = Array.from(new Set(choices)).slice(0, 4);
+
+      return {
+        title: String(parsed.title || "Problemă de concurs").slice(0, 80),
+        prompt: String(parsed.prompt || "").trim(),
+        choices,
+        answer: answerStr,
+        trapWarning: String(parsed.trapWarning || "Citește enunțul de două ori și subliniază cuvintele-cheie!").trim(),
+        hints: Array.isArray(parsed.hints) && parsed.hints.length >= 2
+          ? parsed.hints.map((h) => String(h).trim()).slice(0, 3)
+          : ["Desenează problema pe caietul cu pătrățele!", "Verifică dacă ai folosit toate datele din enunț."],
+        explanation: String(parsed.explanation || "").trim(),
+        parentTip: String(parsed.parentTip || "Încurajați copilul să explice cu cuvintele lui ce cere întrebarea.").trim(),
+        model,
+      };
+    }
+
+    const errText = await resp.text();
+    console.error(`[Gemini Scan] HTTP ${resp.status} (model=${model}): ${errText.slice(0, 300)}`);
+    lastError = `Gemini API HTTP ${resp.status} (${model}): ${errText.slice(0, 220)}`;
+    if (isRetryableStatus(resp.status) || resp.status === 404) {
+      await sleep(500);
+      continue;
+    }
+    break;
+  }
+
+  throw new Error(lastError || "Nu am putut procesa problema cu Gemini.");
+}
+
+export async function ingestAdminMaterialWithGemini({
+  curriculum,
+  gradeMode = "auto", // "auto" or 0..4
+  source = "Concurs",
+  visibility = "shared", // "shared" (copyright-safe originals) | "private" (exact family extraction)
+  problemCount = 4,
+  fileName = "material",
+  mimeType = "text/plain",
+  fileBase64 = null,
+  textContent = "",
+}) {
+  if (!isGeminiConfigured()) {
+    throw new Error("GEMINI_API_KEY nu este configurată în .env — necesară pentru citirea materialelor și generarea problemelor.");
+  }
+
+  const count = Math.max(1, Math.min(8, Number(problemCount) || 4));
+  const isAutoGrade = gradeMode === "auto" || gradeMode === "" || gradeMode === null || gradeMode === undefined;
+  const fixedGrade = isAutoGrade ? null : Math.max(0, Math.min(4, Number(gradeMode)));
+
+  const gradesSummary = curriculum.grades
+    .map(
+      (g) =>
+        `• Clasa ${g.id} (${g.name}, ${g.age}, max ${g.maxNumber}): PERMIS: ${g.allowedMethods.slice(0, 4).join("; ")} | INTERZIS: ${g.forbiddenMethods.slice(0, 3).join("; ")}`
+    )
+    .join("\n");
+
+  const gradeConstraint = isAutoGrade
+    ? `Detectează automat clasa potrivită din România (0, 1, 2, 3 sau 4) pe baza dificultății și numerelor din material!`
+    : `Clasa este FIXĂ: Clasa ${fixedGrade} (${curriculum.grades.find((g) => g.id === fixedGrade)?.name}). Respectă STRICT regulile acestei clase!`;
+
+  const copyrightRule =
+    visibility === "shared"
+      ? `IMPORTANT PENTRU PARTAJARE CU TOȚI UTILIZATORII: Extrage conceptele, structura și capcanele din material, dar generează ${count} probleme 100% ORIGINALE în română (cu ALTE numere, ALTE personaje și ALTĂ poveste) ca să poată fi partajate legal cu toți elevii.`
+      : `Extrage și structurează ${count} probleme reprezentative din material pentru uzul privat al familiei, verificând 100% corectitudinea matematică.`;
+
+  const systemInstruction = `Ești un coordonator pedagogic român pentru învățământul primar (clasele 0–IV) și concursuri școlare (Gazeta Matematică Junior, LuminaMath, Cangurul, Comper).
+Programa oficială România pe clase:
+${gradesSummary}
+
+Convenții românești obligatorii: ":" pentru împărțire, "×" pentru înmulțire, "," pentru zecimale. FĂRĂ ecuații cu x în clasele 0–IV!
+${gradeConstraint}
+${copyrightRule}
+
+Răspunde STRICT cu un singur obiect JSON valid (fără comentarii în afara JSON-ului):
+{
+  "detectedGrade": 3,
+  "title": "Titlu clar și scurt pentru acest material",
+  "summary": "Rezumat clar în 2-3 propoziții al conținutului citit din material",
+  "keyConcepts": ["concept 1", "concept 2", "concept 3"],
+  "problems": [
+    {
+      "title": "Titlu scurt (3-6 cuvinte)",
+      "grade": 3,
+      "prompt": "Enunț clar în limba română",
+      "choices": ["varianta1", "varianta2", "varianta3", "varianta4"],
+      "answer": "varianta corectă exact identică cu una dintre choices",
+      "trapWarning": "Capcana de atenție din enunț",
+      "hints": ["Indiciu 1", "Indiciu 2", "Indiciu 3"],
+      "explanation": "Rezolvare completă pas cu pas conform programei clasei (FĂRĂ x!)",
+      "parentTip": "Sfat scurt pentru părinte"
+    }
+  ]
+}
+VERIFICĂ ATENT toate calculele matematice din fiecare problemă astfel încât "answer" să fie 100% corect și prezent în "choices" (4 variante distincte).`;
+
+  const inputParts = [
+    {
+      type: "text",
+      text: `Citește și procesează acest material educațional (fișier: "${fileName}", sursă: "${source}"). ${
+        textContent ? `\nText / conținut atașat:\n${textContent.slice(0, 18000)}` : ""
+      }`,
+    },
+  ];
+
+  if (fileBase64) {
+    const cleaned = fileBase64.includes(",") ? fileBase64.split(",")[1] : fileBase64;
+    if (mimeType && mimeType.startsWith("image/")) {
+      inputParts.push({
+        type: "image",
+        data: cleaned,
+        mime_type: mimeType,
+      });
+    } else if (
+      mimeType === "application/pdf" ||
+      mimeType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ||
+      mimeType === "application/vnd.openxmlformats-officedocument.presentationml.presentation" ||
+      mimeType === "application/vnd.oasis.opendocument.text"
+    ) {
+      inputParts.push({
+        type: "document",
+        data: cleaned,
+        mime_type: mimeType,
+      });
+    }
+  }
+
+  const primaryModel = getTutorModel();
+  const modelsToTry = [primaryModel, ...TUTOR_FALLBACK_MODELS.filter((m) => m !== primaryModel)];
+  const apiKey = process.env.GEMINI_API_KEY.trim();
+  const formattedInput = inputParts.length === 1 ? inputParts[0].text : inputParts;
+
+  let lastError = null;
+  for (let i = 0; i < modelsToTry.length; i++) {
+    const model = modelsToTry[i];
+    const payload = {
+      model,
+      system_instruction: systemInstruction,
+      input: formattedInput,
+      store: false,
+    };
+
+    let resp = await fetch(GEMINI_API_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey,
+      },
+      body: JSON.stringify(payload),
+    });
+
+    if (resp.status === 404) {
+      resp = await fetch(GEMINI_BETA_API_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey,
+        },
+        body: JSON.stringify(payload),
+      });
+    }
+
+    if (resp.ok) {
+      const data = await resp.json();
+      const raw = extractTextFromInteraction(data);
+      const parsed = parseJsonFromModelText(raw);
+      const detectedGrade =
+        fixedGrade !== null
+          ? fixedGrade
+          : Math.max(0, Math.min(4, Number.isFinite(Number(parsed.detectedGrade)) ? Number(parsed.detectedGrade) : 3));
+
+      const rawProblems = Array.isArray(parsed.problems) ? parsed.problems : [];
+      const problems = rawProblems
+        .map((pr, idx) => {
+          const ans = String(pr.answer ?? "").trim();
+          let choices = Array.isArray(pr.choices) ? pr.choices.map((c) => String(c).trim()).filter(Boolean) : [];
+          if (ans && !choices.includes(ans)) choices.unshift(ans);
+          choices = Array.from(new Set(choices)).slice(0, 4);
+          const pGrade =
+            fixedGrade !== null
+              ? fixedGrade
+              : Math.max(0, Math.min(4, Number.isFinite(Number(pr.grade)) ? Number(pr.grade) : detectedGrade));
+
+          return {
+            title: String(pr.title || `Problemă ${idx + 1}`).slice(0, 80),
+            grade: pGrade,
+            prompt: String(pr.prompt || "").trim(),
+            choices,
+            answer: ans,
+            trapWarning: String(pr.trapWarning || "Citește cu atenție fiecare cuvânt din enunț!").trim(),
+            hints:
+              Array.isArray(pr.hints) && pr.hints.length >= 2
+                ? pr.hints.map((h) => String(h).trim()).slice(0, 3)
+                : ["Desenează problema pe caiet!", "Verifică dacă ai folosit toate datele."],
+            explanation: String(pr.explanation || "").trim(),
+            parentTip: String(pr.parentTip || "Încurajați copilul să explice pașii cu cuvintele lui.").trim(),
+          };
+        })
+        .filter((pr) => pr.prompt && pr.answer);
+
+      return {
+        detectedGrade,
+        title: String(parsed.title || fileName).slice(0, 100),
+        summary: String(parsed.summary || "Material procesat cu succes.").slice(0, 600),
+        keyConcepts: Array.isArray(parsed.keyConcepts)
+          ? parsed.keyConcepts.map((k) => String(k).trim()).filter(Boolean).slice(0, 8)
+          : [],
+        problems,
+        model,
+      };
+    }
+
+    const errText = await resp.text();
+    console.error(`[Gemini Material] HTTP ${resp.status} (model=${model}): ${errText.slice(0, 300)}`);
+    lastError = `Gemini API HTTP ${resp.status} (${model}): ${errText.slice(0, 220)}`;
+    if (isRetryableStatus(resp.status) || resp.status === 404) {
+      await sleep(600);
+      continue;
+    }
+    break;
+  }
+
+  throw new Error(lastError || "Nu am putut citi materialul cu Gemini.");
+}

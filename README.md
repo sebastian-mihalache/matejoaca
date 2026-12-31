@@ -1,6 +1,6 @@
 # 🦊 MateJoacă — Tutor Matematică Clasele 0–IV (România)
 
-> **Versiune:** `v1.2.0`  
+> **Versiune:** `v1.3.0`  
 > **Creat de:** Sebastian M  
 > **Programă școlară:** Oficială România — OMEN 3418/2013 (CP–II) & OMEN 5003/2014 (III–IV)
 
@@ -89,6 +89,8 @@ node server/reset-password.mjs <username> <parola_noua>
 
 ## 🧾 Istoric versiuni (Changelog)
 
+- **`v1.3.0`** — 🛠️ **Zona Administrator** (rol Admin, upload multiplu **PDF / Poze / DOCX / TXT** pe clase sau **„la grămadă”** cu auto-detecție clasă, citire & rezumat AI, bibliotecă de materiale cu buton **„+3 probleme noi”** și **„Test din material”**) + **🏆 Pregătire Concursuri** cu **⏱️ Simulare Test / Concurs** (cronometru, navigare întrebări, punctaj 0–100, revizuire greșeli & printare test cu barem).
+- **`v1.2.1`** — Extins **Clasa I: Adunări și scăderi cu trecere peste ordin până la 40** (generare aleatorie: `0–20`, 2 cifre ± 1 cifră peste `20`/`30`, și 2 cifre ± 2 cifre până la `40`, cu descompunere vizuală pas cu pas).
 - **`v1.2.0`** — 🏆 **Mod Concurs** (GMJ / LuminaMath / Cangurul / Comper) cu **scanare din poză → bază de date** (Privat exact + Variantă 100% originală partajată pentru toți + buton „🎲 Variantă similară”), 🔒 **PIN Părinte (4 cifre)**, 🎉 **Confetti & Trofee/Insigne**, 📊 **Raport Părinte + 🖨️ Generator Fișe Printabile (PDF/Hârtie cu barem separat)**, 🌐 config **Cloudflare Tunnel HTTPS** în `docker-compose.yml`.
 - **`v1.1.0`** — Autentificare părinte (`scrypt` + cookie 30 zile), ecran de onboarding cu alegere clasă (0–IV), ștergere profiluri, export/import backup JSON, voce naturală **Google Gemini TTS** cu cache WAV local, failover automat între modelele Gemini, `Dockerfile` + `docker-compose.yml`, CLI resetare parolă.
 - **`v1.0.0`** — Versiunea inițială: programa oficială România (0–IV), 25 de lecții interactive cu vizualizări, caiet cu pătrățele, Tutor AI Socratic, Mod Părinte „Cum să-i explic?” și suport poze teme.
